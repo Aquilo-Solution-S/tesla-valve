@@ -17,11 +17,11 @@ the project pins the rest, in a requirements file, `uv.lock` or
 <!-- code: examples/python/requirements.txt -->
 ```text
 # The versions CI checks the example with.
-pydantic==2.14.1
+pydantic==2.14.4
 pyright==1.1.414
-mypy==2.4.0
-ruff==0.17.2
-pytest==9.1.1
+mypy==2.4.1
+ruff==0.17.6
+pytest==9.2.0
 ```
 
 ## The config
