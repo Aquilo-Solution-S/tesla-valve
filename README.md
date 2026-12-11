@@ -150,6 +150,10 @@ start all three in each host is in [INSTALL.md](INSTALL.md).
 
 ## Does it work?
 
+The [published benchmark](RESULTS.md) measured an earlier version of the
+rules. It tells us how agents handled changes to code. It did not evaluate
+the Lean ledger or replay.
+
 We let AI agents grow two small games over six steps, with Tesla Valve and
 without. A blind judge, always from a different vendor than the model that
 wrote the code, preferred the Tesla Valve code in 28 of 32 comparisons. The
