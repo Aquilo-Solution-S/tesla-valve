@@ -53,6 +53,12 @@ def docOf (env : Environment) (name : Name) : IO String := do
 def captioned (label doc : String) : String :=
   if doc.isEmpty then label else s!"{label}: {doc}"
 
+/-- Put the proposition, including its hypotheses, beside the author's description. -/
+private def theoremText (loaded : Loaded) (w : Written) (label : String) : IO String := do
+  let doc ← docOf loaded.env w.name
+  let statement ← loaded.meta (Meta.ppExpr w.info.type)
+  return captioned label doc ++ "\n\n" ++ codeSpan (oneLine statement.pretty)
+
 /-- The types of a constructor's fields, after its parameters. -/
 def fieldTypes (type : Expr) (params : Nat) : List Expr :=
   match type, params with
@@ -229,12 +235,11 @@ def viewModule (loaded : Loaded) (module : Name) : IO String := do
   -- The rules and the rejected designs.
   for w in here do
     let .thmInfo _ := w.info | continue
-    let doc ← docOf env w.name
-    match w.name with
-    | .str _ last =>
-      if last.startsWith "not_" then out := out.push (captioned s!"✗ **{escape (words (Name.mkSimple (last.drop 4).toString))}**, rejected" doc)
-      else out := out.push (captioned s!"✓ **{escape (words w.name)}**" doc)
-    | _ => pure ()
+    let .str _ last := w.name | continue
+    let label := if last.startsWith "not_" then
+        s!"✗ **{escape (words (Name.mkSimple (last.drop 4).toString))}**, rejected"
+      else s!"✓ **{escape (words w.name)}**"
+    out := out.push (← theoremText loaded w label)
   return "\n\n".intercalate out.toList
 
 /-- A structure's propositional fields, in the context of its parameters and earlier fields. -/
@@ -275,7 +280,7 @@ def viewProofs (loaded : Loaded) (module : Name) : IO String := do
       let axioms := if proof.axioms.isEmpty then "none" else
         ", ".intercalate (proof.axioms.toList.map fun name => s!"`{name}`")
       let label := s!"{mark} **{escape (words w.name)}** (axioms: {axioms})"
-      out := out.push (captioned label (← docOf env w.name))
+      out := out.push (← theoremText loaded w label)
     else if let .defnInfo d := w.info then
       if !w.standsAlone env || w.isInstance then continue
       let doc ← docOf env w.name

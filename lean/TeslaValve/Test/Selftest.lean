@@ -70,6 +70,7 @@ def accepted (place : String) : IO UInt32 := do
       "- Premise **bounded**: ∀ (n : Nat), n ≤ count → n ≤ count",
       "- Premise **ordered**: lo ≤ hi + lo",
       "✓ **same prop** (axioms: `propext`)",
+      "p ↔ q) → p = q",
       "✓ **same quot** (axioms: `Quot.sound`)",
       "✓ **chosen proof** (axioms: `Classical.choice`)",
       "- Definition **stateful**: Advance the state one step.",
@@ -164,6 +165,7 @@ def accepted (place : String) : IO UInt32 := do
       "| paint (blue) | no | \"blue\" |", "| toggle | no | — |", "state \"«a b»\" as s0", "state \"aB\" as s1",
       "s0 --> s1 : toggle", "s1 --> s0 : paint (red)",
       "| «a b» | paint (blue) | refused: blueUnsupported |", "| aB | paint (blue) | refused: blueUnsupported |",
+      "✗ **every colour**, rejected", "Colour.blue) = false",
       "**exact text** = ", "\\|\\_\\*", "- «a\\*b»", "- \\*flag\\*"] do
     failed := failed + (← expect (includes view fragment) s!"Accepted: view omitted {fragment}")
   let missing ← unheld loaded { rules := `TeslaValve.Test.Accepted.Probe, code := [place ++ "TeslaValve/Test/Accepted/Scope.txt"] }

@@ -26,6 +26,9 @@ def allowed : Event → Bool
   | .paint .red => true
   | .paint .blue | .toggle => false
 
+/-- Allowing every colour would admit blue. -/
+theorem not_every_colour : allowed (.paint .blue) = false := rfl
+
 /-- A window opened by an allowed event. -/
 structure AllowedWindow where
   event : Event
