@@ -1,5 +1,4 @@
-"""Draws the pictures in MANIFESTO.md, tesla-valve.svg and streams.svg, and
-the logo, logo.svg.
+"""Draws the diagrams and the light and dark versions of the plugin logo.
 
     python3 assets/draw.py
 
@@ -9,11 +8,19 @@ All share one palette, so they always match.
 import math
 from pathlib import Path
 
-STYLE = """\
-    :root { --paper: #f7f5f0; --ink: #1f2d3a; --water: #dbeaf4; --flow: #2a7fc0; --note: #6b7785; }
-    @media (prefers-color-scheme: dark) {
-      :root { --paper: #0e1720; --ink: #8fb0cc; --water: #14293c; --flow: #7cc8ff; --note: #7d8fa1; }
-    }
+LIGHT = dict(paper="#f7f5f0", ink="#1f2d3a", water="#dbeaf4", flow="#2a7fc0", note="#6b7785")
+DARK = dict(paper="#0e1720", ink="#8fb0cc", water="#14293c", flow="#7cc8ff", note="#7d8fa1")
+
+
+def variables(palette):
+    return " ".join(f"--{name}: {colour};" for name, colour in palette.items())
+
+
+STYLE = f"""\
+    :root {{ {variables(LIGHT)} }}
+    @media (prefers-color-scheme: dark) {{
+      :root {{ {variables(DARK)} }}
+    }}""" + """
     .plate { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
     .hole  { fill: none; stroke: var(--ink); stroke-width: 1.2; }
     .wall  { fill: none; stroke: var(--ink); }
@@ -29,8 +36,6 @@ STYLE = """\
     .refused { fill: none; stroke: var(--note); stroke-width: 1.4; stroke-dasharray: 3 3; }
     .back  { fill: var(--note); }
     .note  { fill: var(--note); font: italic 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
-    .peak  { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
-    .river { fill: var(--flow); stroke: var(--flow); stroke-width: 0.6; stroke-linejoin: round; }
     @keyframes flow { to { stroke-dashoffset: -32; } }
     @media (prefers-reduced-motion: reduce) { .flow { animation: none; } }"""
 
@@ -194,7 +199,7 @@ def cubic(p0, p1, p2, p3, t):
                  for a, b, c, d in zip(p0, p1, p2, p3))
 
 
-def logo():
+def logo(palette):
     """Nature's Tesla valve is gravity: water runs down a mountain on its own,
     and nothing flows back up. A thin spring at the summit widens as it falls
     and runs out round into the valley."""
@@ -221,13 +226,11 @@ def logo():
     river = (f"M{line(left)} A{num2(mouth / 2)} {num2(mouth / 2)} 0 0 0 "
              f"{line(right[::-1])} Z")
 
+    # Claude's directory accepts presentation attributes and rejects embedded stylesheets.
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Tesla Valve: a river runs down a mountain, widening as it falls.">
   {HEADER}
-  <style>
-{STYLE}
-  </style>
-  <path class="peak" d="{peak}" stroke-width="3.4"/>
-  <path class="river" d="{river}"/>
+  <path d="{peak}" fill="none" stroke="{palette["ink"]}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="{river}" fill="{palette["flow"]}" stroke="{palette["flow"]}" stroke-width="0.6" stroke-linejoin="round"/>
 </svg>
 """
 
@@ -235,4 +238,5 @@ def logo():
 here = Path(__file__).parent
 (here / "tesla-valve.svg").write_text(valve())
 (here / "streams.svg").write_text(streams())
-(here / "logo.svg").write_text(logo())
+(here / "logo.svg").write_text(logo(LIGHT))
+(here / "logo-dark.svg").write_text(logo(DARK))

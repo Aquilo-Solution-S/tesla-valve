@@ -104,7 +104,7 @@ for bad in sorted((root / "examples" / "bad").glob("*/*")):
 # part of it.
 FENCE = re.compile(r"^(?P<fence>`{3,}).*?^(?P=fence)$", re.MULTILINE | re.DOTALL)
 INLINE = re.compile(r"`[^`\n]*`")
-LINK = re.compile(r'\[[^\]]*\]\((?P<markdown>[^)\s]+)(?:\s+"[^"]*")?\)|\b(?:src|href)="(?P<html>[^"]+)"')
+LINK = re.compile(r'\[[^\]]*\]\((?P<markdown>[^)\s]+)(?:\s+"[^"]*")?\)|\b(?:src|srcset|href)="(?P<html>[^"]+)"')
 HEADING = re.compile(r"^#+ (.+)$", re.MULTILINE)
 
 
