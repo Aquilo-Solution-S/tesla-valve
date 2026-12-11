@@ -9,9 +9,14 @@ def expect (holds : Bool) (message : String) : IO UInt32 := do
 def includes (text fragment : String) : Bool :=
   (text.splitOn fragment).length > 1
 
+private def largeBatch := String.ofList (List.replicate 262144 'x')
+
 /-- A successful exit alone cannot establish that the program follows the ledger. -/
 def replayTests (loaded : Loaded) : IO UInt32 := do
   let mut failed := 0
+  let streamed ← runAdapter (← IO.appPath).toString ["--stream"] largeBatch
+  failed := failed + (← expect (streamed.exitCode == 0 && streamed.stdout == largeBatch &&
+    streamed.stderr == largeBatch) "Replay lost data while the program was still reading")
   for name in ["TeslaValve.Test.Accepted.missing", "TeslaValve.Test.Accepted.Probe._key",
       "TeslaValve.Test.Proofs.stateful"] do
     failed := failed + (← expect (← replayRows loaded name).isNone s!"Replay accepted {name}")
@@ -397,7 +402,12 @@ def selftest (place : String) : IO UInt32 := do
 
 /-- Unsafe because it lets the imported extensions initialize, which the class and instance
 checks read. -/
-unsafe def main : IO UInt32 := do
+unsafe def main (args : List String) : IO UInt32 := do
+  if args == ["--stream"] then
+    -- Fill both output pipes before consuming the batch.
+    IO.eprint largeBatch
+    IO.print largeBatch
+    return if (← (← IO.getStdin).readToEnd) == largeBatch then 0 else 1
   initSearchPath (← findSysroot)
   let place ← placeInRepository
   enableInitializersExecution

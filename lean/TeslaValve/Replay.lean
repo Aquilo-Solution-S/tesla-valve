@@ -21,6 +21,18 @@ def checkAnswers (rows : Array DecisionRow) (result : IO.Process.Output) : Excep
     if row.answer != answer then
       throw s!"input {(Json.arr row.inputs).compress}: expected {row.answer.compress}, got {answer.compress}"
 
+/-- Read both pipes while sending the batch. A streaming adapter can fill either
+one before it finishes reading stdin, leaving both processes blocked on writes. -/
+def runAdapter (cmd : String) (args : List String) (input : String) : IO IO.Process.Output := do
+  let (stdin, child) ← (← IO.Process.spawn {
+    cmd, args := args.toArray, stdin := .piped, stdout := .piped, stderr := .piped }).takeStdin
+  let stdout ← IO.asTask child.stdout.readToEnd .dedicated
+  let stderr ← IO.asTask child.stderr.readToEnd .dedicated
+  let sent ← (do stdin.putStr input; stdin.flush).toBaseIO
+  let exitCode ← child.wait
+  if exitCode == 0 then IO.ofExcept sent
+  return ⟨exitCode, ← IO.ofExcept stdout.get, ← IO.ofExcept stderr.get⟩
+
 /-- Run once per decision so the implementation can share its setup across the batch. -/
 def replay (config : Config) (name cmd : String) (args : List String) : IO UInt32 := do
   let fail := fun (why : String) => do
@@ -28,7 +40,7 @@ def replay (config : Config) (name cmd : String) (args : List String) : IO UInt3
     pure (1 : UInt32)
   let some rows ← replayRows (← config.load) name | return ← fail "expected a finite ledger decision"
   let inputs := Json.arr (rows.map fun row => .arr row.inputs)
-  let result ← try IO.Process.output { cmd, args := args.toArray } (some (inputs.compress ++ "\n"))
+  let result ← try runAdapter cmd args (inputs.compress ++ "\n")
     catch err => return ← fail s!"{cmd}: {err}"
   IO.eprint result.stderr
   match checkAnswers rows result with
