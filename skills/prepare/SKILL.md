@@ -31,11 +31,17 @@ it, or has it weaker: `strict` off, `default-signifies-exhaustive: true`, a
 lint set to warn where CI does not fail on warnings. Find the CI the project
 already runs and what it calls.
 
-For a Lean ledger, distinguish a proof, a checked reference and a comparison
-against the implementation. Where a consequential finite decision can drift,
-propose [replay in CI](references/lean.md#replay-in-ci). Demonstrate it by
-changing one answer in a disposable copy. Reuse an existing comparison if it
-already catches that change.
+Look for [consequential rules](../tesla-valve/SKILL.md#start-with-intent)
+even when the project has no Lake package and only one implementation.
+For the first such rule, propose [a Lean 4 ledger and gate](references/lean.md)
+if missing. Start with one decision, a property it must satisfy and the
+check that connects it to the code. A project whose only task is formatting
+a date can stay with a test of the formatted result.
+
+Distinguish a proof, a checked reference and a comparison against the
+implementation. For a finite decision, propose [replay in CI](references/lean.md#replay-in-ci)
+or reuse an existing comparison. Change one answer in a disposable copy
+to demonstrate that the comparison catches it.
 
 Show the survey as a table before changing anything: enforcer, state, file.
 

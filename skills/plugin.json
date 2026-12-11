@@ -1,5 +1,5 @@
 {
   "name": "tesla-valve",
-  "description": "Build code like a Tesla valve: shape over checks, check once at the spring, test the intent.",
+  "description": "Specify durable rules in Lean 4, prevent misuse with types and test the implementation against the rules.",
   "skills": "."
 }

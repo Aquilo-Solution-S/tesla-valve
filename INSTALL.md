@@ -9,6 +9,12 @@ project's compiler settings, linters and CI so its shapes count,
 [`survey`](skills/survey/) reviews the architecture of a topic you name and
 changes nothing. Each host below gets all five, as far as the host allows.
 
+The plugin asks what must survive a rewrite. If your project has a
+consequential rule and no Lean ledger, start `prepare` with that rule.
+For example, ask it to [set up Lean 4](skills/prepare/references/lean.md)
+for the rule that a cancelled order cannot ship. Installing the plugin
+alone leaves your project and CI unchanged.
+
 Prepare changes a project's configs and CI, reshape changes code beyond any
 one task, and survey reads far beyond one, so the agent never starts any of
 them on its own. Start prepare once per project, reshape for each scope you

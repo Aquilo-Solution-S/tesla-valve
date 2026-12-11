@@ -1,23 +1,43 @@
 ---
 name: tesla-valve
 description: >
-  Build code like a Tesla valve: wrong use impossible to write instead of
-  caught when it runs, data from outside checked once where it enters, and
-  tests for what the code is for. Use on any coding task (planning, writing,
-  fixing, refactoring, reviewing), when a finding says "add a check", when a
-  diff adds a defensive comparison, and when writing a style guide, a review
-  checklist or a prompt. For Lean 4 ledgers, trace a decision through its
-  proof and replay against the implementation.
+  Use on any coding task, including planning, writing, fixing, refactoring
+  and reviewing, and when writing a style guide, review checklist or prompt.
+  Start consequential features with the intent that must survive a rewrite.
+  Specify it in Lean 4, even for one implementation. Make misuse impossible
+  with types, check outside data where it enters and test the intent.
 ---
 
 # Tesla Valve
+
+**The implementation is replaceable. The intent is durable.**
+
+## Start with intent
+
+Begin every consequential feature with one question.
+
+**What must remain true even if we rewrite the entire implementation tomorrow?**
+
+Use a Lean 4 ledger by default for domain rules, state machines, protocols,
+permissions, ownership and architectural invariants, even with a single
+implementation. The next agent can check a rewrite against the same rule.
+For example, once cancellation succeeds, a later shipment must be refused.
+
+Find the rule before designing the code. Reuse it or express the new decision
+in Lean. Prove a property that would fail if the decision were wrong. Keep
+local details such as a private constructor or display formatting in code.
+
+If you leave a consequential rule out of Lean, say why and name what checks
+it, or say what remains unchecked. If the project lacks a Lean gate, cover
+the rule with a test and propose setup. Respect the user's scope for changes
+to tooling and CI.
+
+## Before you write
 
 Build code like a Tesla valve: the right path is the path of least resistance,
 and the wrong path works against itself. The measure is mental load per shipped
 feature: someone who did not write the code understands it at first glance. A
 guard, pin, fixture or proof that no feature needs is load, not safety.
-
-## Before you write
 
 Map the feature as streams: the path each piece of information takes from the
 spring, where it enters the code, to the goal, where it is used.
@@ -99,11 +119,10 @@ critique that only rephrases is the last round.
   makes the failing use compile. Avoid snapshots of compiler wording.
   Where no such check runs, the compiler holds the shape. Do not build a
   compiler harness or split a crate solely for the proof.
-- Where a project uses a Lean ledger, distinguish a policy choice, a proof
-  about the model and evidence about the running code. A link locates a rule.
-  Replay a consequential finite decision against the implementation when
-  they can drift. For example, cancellation after shipment must return the
-  right refusal. Check that a deliberately wrong answer fails the comparison.
+- Lean proves properties of the model. A link locates the rule. Generate
+  values from the ledger or replay finite decisions against the function
+  callers use. Verify that a deliberately wrong answer fails replay. Test
+  a guarantee such as atomic cancellation at the real transaction boundary.
 - A test goes when the behaviour it pins goes, in the same commit, or when the
   compiler or a linter this project runs now catches what it caught: then name
   the shape that does.
@@ -142,11 +161,14 @@ explains why the rules work this way.
 
 ### Before the first line
 
-For a new feature or a new stream, write the answers down before the code, in
-your own notes, never in a commit, issue or report:
+Read the [Lean guide](references/lean.md) for a consequential rule. Trace
+the decision to its proof and the test that exercises the implementation.
+For a new stream, sketch the path in your own notes. The plan can point
+straight to the lasting rule.
 
 ```text
 feature     show the delivery date at checkout
+intent      Spec.backorder_not_sooner
 goal        checkout page              Date
 
 stream      postcode                                         new
@@ -170,8 +192,7 @@ thing, so the map goes.
 The shapes and their enforcers differ by language. Before writing code, read
 the reference for its language: [Rust](references/rust.md),
 [Go](references/go.md), [TypeScript](references/typescript.md) or
-[Python](references/python.md). For a ledger or proof library, read
-[Lean](references/lean.md).
+[Python](references/python.md).
 
 Before trusting a shape, find its enforcer in the project's config and CI.
 Where it is missing, keep the check, tell the user that the prepare skill

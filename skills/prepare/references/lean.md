@@ -3,8 +3,10 @@
 Put the ledger and its proof libraries in a Lake package beside the code.
 [The Lean reference](../../tesla-valve/references/lean.md) explains the forms
 and the [replay protocol](../../tesla-valve/references/lean.md#replay-a-finite-decision).
-Use the project's existing build and gate. A project with only local rules
-that its types cover can skip Lean.
+Use the project's existing build and gate. For a first ledger, propose one
+rule with a concrete failure, even in a single service. For example, a
+cancelled order must refuse shipment. Keep its existing tests while wiring
+the proof and replay into CI.
 
 ## The tools
 

@@ -21,6 +21,12 @@ language. Read them first.
 Work in the scope the user names: a module, a directory, a stream. Never the
 whole repository at once.
 
+Identify [what must survive the change](../tesla-valve/SKILL.md#start-with-intent).
+Find the Lean rule before moving a consequential decision. If it is missing,
+identify what protects the behaviour, add a focused test if needed and flag
+the gap for prepare. A refactor must preserve which requests a cancelled
+order refuses.
+
 Find out which enforcers the project runs, in its config and its CI. A check or
 a test goes only where its replacement is enforced. Where an enforcer is
 missing, the checks it would replace stay: name them, suggest the prepare

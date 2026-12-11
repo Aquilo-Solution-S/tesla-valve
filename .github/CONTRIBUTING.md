@@ -11,8 +11,8 @@ python3 scripts/check_examples.py
 ```
 
 `build.py` writes every quoted code block from the example it quotes,
-the compact rules from the main skill, and the version in
-`.claude-plugin/plugin.json` into the Codex and Cursor manifests. CI fails when
+the compact rules from the main skill, and the plugin description and version
+from `.claude-plugin/plugin.json` into the other hosts' metadata. CI fails when
 a generated file differs from the commit: edit the source, never the quote.
 
 `check_examples.py` needs each language's pinned tools on the `PATH`, installed

@@ -16,12 +16,22 @@ from pathlib import Path
 
 root = Path(__file__).parent.parent
 
-# The Claude manifest supplies the version for the other manifests and Lean require.
-version = json.loads((root / ".claude-plugin" / "plugin.json").read_text())["version"]
-for path in (root / ".codex-plugin" / "plugin.json", root / ".cursor-plugin" / "plugin.json"):
+# The Claude manifest supplies the plugin description and release version.
+plugin = json.loads((root / ".claude-plugin" / "plugin.json").read_text())
+version = plugin["version"]
+description = plugin["description"]
+for path in [
+    root / ".codex-plugin" / "plugin.json",
+    root / ".cursor-plugin" / "plugin.json",
+    root / "skills" / "plugin.json",
+    *root.glob(".*-plugin/marketplace.json"),
+]:
     manifest = json.loads(path.read_text())
-    manifest.pop("version", None)
-    manifest = {"name": manifest.pop("name"), "version": version, **manifest}
+    if path.name == "plugin.json" and path.parent != root / "skills":
+        manifest["version"] = version
+    for entry in [manifest, *manifest.get("plugins", [])]:
+        if entry["name"] == plugin["name"]:
+            entry["description"] = description
     path.write_text(json.dumps(manifest, indent=2) + "\n")
 
 lakefile = root / "lean" / "lakefile.toml"
@@ -82,7 +92,7 @@ compact, _ = body.split("<!-- End of compact rules -->")
 rules = compact.strip() + "\n"
 (root / "AGENTS.md").write_text(rules)
 (root / "rules" / "tesla-valve.mdc").write_text(f"""---
-description: Tesla Valve. Shape over checks, check once at the spring, test the intent.
+description: {json.dumps(description)}
 alwaysApply: true
 ---
 

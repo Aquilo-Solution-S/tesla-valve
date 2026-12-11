@@ -11,14 +11,23 @@
 </h1>
 
 <p align="center">
-  <em>No moving parts. The right path flows, and the wrong one works against itself.</em>
+  <em>The implementation is replaceable. The intent is durable.</em>
 </p>
 
 ---
 
-Most advice for AI-written code counts lines: fewer is better, and the shortest
-diff wins. Tesla Valve counts something else: how much you have to hold in your
-head to trust the code.
+**What must remain true even if we rewrite the entire implementation tomorrow?**
+
+Tesla Valve is an agent plugin that starts every consequential feature with
+that question. Our answer lives in a **Lean 4 ledger**, even when there is
+only one implementation. Domain rules, state machines, protocols, permissions,
+ownership and architectural invariants should survive a change of language,
+framework or agent.
+
+Take an order that a customer has cancelled. A new shipping service must
+still refuse to ship it. Lean can prove that property of the decision.
+[Replay](#replay-a-decision-with-lean-4) checks the answers the service
+actually gives.
 
 A Tesla valve is a channel with no moving parts. Water passes through it freely
 in one direction, and flowing back, the shape of the channel turns it against
@@ -26,10 +35,10 @@ itself. Tesla Valve asks your AI agent to build code like that. Wrong use is
 impossible to write instead of caught when it runs, data from outside is
 checked once where it enters, and the tests say what the code is for.
 
-It is made for software that has to last: code that grows, that other people
-change, and that passes data between modules, services and teams. It is not a
-kit for prototypes. It still keeps small parts small: a shape goes where a
-mistake can travel, and a one-off script inside your project stays plain.
+Keep local details local. A private constructor belongs in its type. A date
+formatter needs an example of the expected output. When an agent leaves a
+consequential rule out of Lean, it should explain why and identify what
+protects the rule.
 
 The thinking behind it is in **[MANIFESTO.md](MANIFESTO.md)**. Start there.
 
@@ -51,7 +60,7 @@ Each one with its why and an example: [the rules](MANIFESTO.md#the-rules).
   <img src="assets/streams.svg" alt="Three streams for one feature. A postcode from the checkout form is checked once and becomes a Postcode; what fails the check goes back to the form. The warehouse's stock already flows through stock_of and is joined, not dug again. The clock gives today's date. All three meet in delivery_date, which gives the checkout a Date.">
 </p>
 
-Before the first line, the agent maps the feature as streams: the path each
+Once the intent is clear, the agent maps the feature as streams: the path each
 piece of information takes from where it enters the code to where it is used.
 It asks three questions. Which streams does the feature need? Which already
 flow, so it can join them instead of digging a second channel? And what does
@@ -108,11 +117,10 @@ for a shipped order makes replay exit with an error like this one.
 error: Shop.Reservation.step: input ["shipped","ship"]: expected {"error":"alreadyShipped"}, got {"error":"alreadyCancelled"}
 ```
 
-Use a ledger when a shared decision is consequential and can drift. The
-[Lean guide](skills/tesla-valve/references/lean.md) shows the adapter contract,
+The [Lean guide](skills/tesla-valve/references/lean.md) shows the adapter contract,
 proofs about the model and where a real transaction still needs a test.
-[Prepare](skills/prepare/references/lean.md) shows how to run it in CI.
-Projects without a ledger can use the rest of the plugin on its own.
+[Prepare](skills/prepare/references/lean.md) shows how to start with one
+decision and check it in CI.
 
 ## The prompt
 

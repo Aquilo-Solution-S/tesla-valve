@@ -6,12 +6,13 @@ short prose rule, with its why and one example.
 
 | kind of rule | home | what checks it |
 | --- | --- | --- |
-| a shape, an invariant, a protocol | the type that carries it in the code; where more than one codebase must keep it, the rule is ahead of the code, or no type can state it, declarations in a spec language the compiler checks: [Lean](lean.md) | the compiler checks the model. Generated values or [replay](lean.md#replay-a-finite-decision) connect it to code. A name checks only the reference |
+| a rule that must survive a rewrite | the [Lean 4 ledger](lean.md), even for one implementation | Lean checks the proposition. Generated values or [replay](lean.md#replay-a-finite-decision) connect the model to code. Test effects where they happen. |
+| a local representation, such as a private constructor | the type that carries it | the project's compiler or type checker |
 | vocabulary | the type or the constructor that carries the word, in the code or in the spec: its docstring defines it | the compiler; emitters carry the names into the code |
 | a worked example, a case | an `example` or a `#guard` in the spec; in the code, the test that runs the case: beside the type, or end to end for a use case | the compiler; the test run |
 | what a screen shows and does | an implemented mockup: the product's own components in a mock mode, fed fixtures typed by the generated contract | the type checker on the fixtures; a browser spec that walks the mockup |
 | a UX law a shape can hold | that shape: one token file, a name type where ids must not show | the compiler or the build |
-| a process flow: states, steps, who | what takes the steps: where the code does, the type or the spec, as the protocol in the first row; where a process tool does, its config. A Mermaid state diagram is that home only where the tool reads it as its transitions, or a test compares the two; otherwise it is a map, below | the compiler, the tool, or that test |
+| a process flow | the ledger for a software protocol, the tool's config for a workflow it runs | replay the transitions or exercise the configured workflow. A diagram is a map unless the tool consumes it or a test compares it with the transitions. |
 | a process constraint | the tool or gate that refuses the wrong version | that tool |
 | operations | the declarative config its tool applies (units, manifests, infrastructure as code), and scripts for procedures | the tool's apply; its status shows drift |
 | a map: what runs where, how a call flows, any diagram no tool reads | a picture of its home (the config, the transitions), generated from it where it can be. Drawn by hand, it is a judgment: it stays in one place and names what it is drawn from, so a reader can check the picture against it | the generator; judgment where nothing generates it |
@@ -20,13 +21,11 @@ short prose rule, with its why and one example.
 | a pointer | a reference by the target's name, or a relative link | the compiler in the spec; a link check in the gate for docs; a check that every name the code cites resolves |
 | a deferral: "later", "next" | a gap issue | the tracker |
 
-**Where the project does not run a row's checker,** the rule does not move
-there yet. A checker counts where this project runs it: in its compiler, in
-its CI, or as the tool that acts on the input. Open those to find out: a
-spec, a lint table or a test in the tree that none of them runs does not
-count. Until one does, the rule stays what a judgment is: one short prose
-rule in one place. A new home nothing checks, as a spec no gate builds or a
-mockup no browser spec walks, is one more document that drifts.
+**Where a checker is missing**, identify what the project actually enforces.
+Keep an existing test or constraint in force. If nothing checks the rule,
+say so. A project without a Lean gate needs a [setup proposal](../../prepare/references/lean.md)
+for its first consequential rule. An unbuilt spec can drift just like a
+mockup no browser spec walks.
 
 The missing checker is a gap: one gap issue per checker, not per rule. It
 names the checker, what the project runs today, the rules that wait for it,

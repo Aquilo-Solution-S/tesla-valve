@@ -1,7 +1,8 @@
 # Lean
 
-Start with a mistake the system could make. Accepting a cancellation after
-shipment could release stock twice. What evidence would catch it?
+Start with [the intent that must survive a rewrite](../SKILL.md#start-with-intent).
+Name one way the system could violate it. Shipping a cancelled order would
+consume stock already released to another customer.
 
 | Question | Evidence | What it covers |
 | --- | --- | --- |
@@ -11,9 +12,18 @@ shipment could release stock twice. What evidence would catch it?
 | Does the implementation agree? | Generated code or replay against the function callers use | The generated values or the inputs and outputs compared |
 | Can two requests both commit? | A test at the real transaction boundary | The store and interleaving exercised by the test |
 
-Keep a local rule in a type or test when that already covers the failure.
-A ledger earns its cost when codebases must agree or a change to one rule can
-break another. Start with one such decision and follow it through CI.
+One implementation is enough. Find the existing decision in the ledger or
+write the smallest one that can express the rule. For a finite protocol,
+specify the transitions and prove what holds across steps. For a permission,
+prove which callers can gain access. For an architectural boundary, model
+allowed dependencies and check the actual imports against that model.
+Follow the rule through CI to see which of those claims the project checks.
+
+Separate local implementation choices from the rule. A private field can
+hold a permit. The question of who may issue that permit belongs in Lean.
+When a decision depends on an external guarantee, state the assumption as a
+hypothesis and test it where observable. For example, a payment provider
+may promise that a second request with the same key returns the first result.
 
 A proof that the chosen mode differs from another constructor records a
 choice. Ask which change to behaviour would make the theorem false. For a

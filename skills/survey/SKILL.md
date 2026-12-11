@@ -63,6 +63,13 @@ the strongest model.
 
 ## 3. Map
 
+Start with [what must survive a rewrite](../tesla-valve/SKILL.md#start-with-intent).
+For each consequential rule in scope, find its Lean declaration, even if
+there is only one implementation. If the declaration is missing, report
+the failure at stake and what protects against it today. A missing ledger
+for a cancellation protocol belongs in the report. A date formatter alone
+needs no ledger.
+
 Read three things, in this order.
 
 1. **What the project says about itself:** its architecture docs, its decision
