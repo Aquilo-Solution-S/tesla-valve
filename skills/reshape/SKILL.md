@@ -63,8 +63,8 @@ List every check and every test of shape in the scope.
     what is missing. It is a row: it becomes the shape that says so, and one
     gap issue.
   - **A project convention** such as a required `TODO` for a gap. Check what
-    enforces it. If changing it is in scope, show the cost of the conflict
-    and let the user decide. A release tool may depend on the marker.
+    depends on it. A release tool may read the marker. Report a conflict as
+    a finding and wait for the user to decide before planning a change.
   - **What only the words hold.** It stays as it is, and gets no row.
 
 ## 3. Plan
@@ -73,7 +73,7 @@ One row per check, written down before any change. The kind is one of the
 three in the tesla-valve skill, or "stays" when no shape holds without a
 paragraph of explanation, or when its enforcer is missing. A row for a
 sentence takes its kind from the inventory: timeline, second home, gap,
-record, guide line. For the loose `delivery_date` in the
+record. For the loose `delivery_date` in the
 [manifesto](https://github.com/Aquilo-Solution-S/tesla-valve/blob/main/MANIFESTO.md#one-step-in-code):
 
 | check | kind | becomes | held by | tests |
@@ -87,7 +87,6 @@ record, guide line. For the loose `delivery_date` in the
 | `Stock is in_stock or backorder.` in the README | second home | `The stock statuses are the variants of Stock.` | `enum Stock` is the list; the name, by a link check where the project runs one | none |
 | `assert_eq!(status, 503); // until #212` | gap | a test of the refusal: `no_provider_is_refused` asserts `Refusal::NoProvider`, without the comment; one gap issue | the tracker | the test of the refusal stays |
 | `docs/decisions/review.md`: `On 3 March we agreed that a review runs in a fresh session.` | record | `A review runs in a fresh session: the author's reasoning hides its own gaps.` in the guide; the file goes | the words: a judgment, in the file its followers read first | none |
-| `Mark what is not built yet with a TODO.` in the guide | guide line | `What is not built yet is a gap issue: gh issue list --label gap lists them.` | the tracker | none |
 
 The user picks the rows.
 
