@@ -470,7 +470,7 @@ def rests (name : Name) : CoreM Bool := do
 /-- Whether the declaration uses IO in a value, a type, or the aliases and constructor fields of a type it uses. -/
 partial def doesIO (env : Environment) (info : ConstantInfo) : Bool :=
   let names := (declarationTypes env info).flatMap Expr.getUsedConstants ++
-    (info.value?.map Expr.getUsedConstants).getD #[]
+    ((info.value? (allowOpaque := info matches .opaqueInfo _)).map Expr.getUsedConstants).getD #[]
   usesIO {} names.toList
 where
   usesIO (seen : Std.HashSet Name) : List Name → Bool
@@ -497,8 +497,9 @@ def refusal (loaded : Loaded) (written : Written) (inProofs : Bool := false) : M
     (.isPrivate, isPrivateName name),
     (.isUnsafe, info.isUnsafe),
     (.isAxiom, info matches .axiomInfo _),
-    -- An opaque type is how a proof library says it does not care what a thing is.
-    (.isPartial, info matches .opaqueInfo _ && !(inProofs && info.type.isSort)),
+    -- Lean also represents partial definitions as opaques, with a recursive implementation.
+    (.isPartial, info matches .opaqueInfo _ && !(inProofs && (binderResult info.type).isSort &&
+      !env.contains (Compiler.mkUnsafeRecName name))),
     (.isMeta, isMetaCode info),
     (.isInstance, isInstanceAnywhere env name),
     (.isNoncomputable, isNoncomputable env name),

@@ -49,6 +49,6 @@ structure Shaded where
 
 theorem labelled : True := (fun (_ : TeslaValve.Test.Accepted.Probe.Label) => trivial) (.«a*b» true)
 
-private theorem quiet : True := trivial
+private theorem quiet : True := (fun (_ : IO Unit) => trivial) (pure ())
 
 end TeslaValve.Test.Proofs

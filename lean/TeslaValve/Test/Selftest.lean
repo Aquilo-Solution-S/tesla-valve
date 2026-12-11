@@ -194,6 +194,10 @@ def selftest (place : String) : IO UInt32 := do
   let asProofs ← refusals { loaded with modules := #[], proofs := modules }
   let mut failed := 0
   let fixture (why : Refusal) := root ++ Name.mkSimple why.name
+  let proofReason (module : Name) (why : Refusal) : Option Refusal :=
+    if module == `TeslaValve.Test.Refused.isPartial.opaqueSort then none
+    else if module == `TeslaValve.Test.Refused.isPartial.hiddenIO then some .doesIO
+    else if why.inProofs then some why else none
   for why in Refusal.all do
     failed := failed + (← expect (modules.contains (fixture why))
       s!"{why.name}: no fixture module shows it")
@@ -206,9 +210,8 @@ def selftest (place : String) : IO UInt32 := do
     failed := failed + (← expect (!here.isEmpty && here.all (·.why == why))
       s!"{module}: expected only {why.name}, got {here.toList.map (·.why.name)}")
     let proofsHere := asProofs.filter (·.module == module)
-    let proofWhy := if module == fixture .isInstance then .isNoncomputable else why
-    let proofRefusal := proofWhy.inProofs && module != `TeslaValve.Test.Refused.isPartial.opaqueSort
-    failed := failed + (← expect (proofsHere.isEmpty == !proofRefusal && proofsHere.all (·.why == proofWhy))
+    let proofWhy := if module == fixture .isInstance then some .isNoncomputable else proofReason module why
+    failed := failed + (← expect (proofsHere.isEmpty == proofWhy.isNone && proofsHere.all (some ·.why == proofWhy))
       s!"{module}: unexpected proof library refusals {proofsHere.toList.map (·.why.name)}")
   -- Lean adds an equality binder for a named pattern. Admit its module to isolate the matcher check.
   match loaded.written.find? (·.name == `namedPayload), moduleOf loaded.env ``Eq with
@@ -290,6 +293,9 @@ def selftest (place : String) : IO UInt32 := do
       (`TeslaValve.Test.Refused.isInstance, `Shown.litLamp, .isInstance),
       (`TeslaValve.Test.Refused.openChoice, `Stance, .openChoice),
       (`TeslaValve.Test.Refused.openChoice, `HiddenStance, .openChoice),
+      (`TeslaValve.Test.Refused.isPartial, `Grow, .isPartial),
+      (`TeslaValve.Test.Refused.isPartial.opaqueSort, `Family, .isPartial),
+      (`TeslaValve.Test.Refused.isPartial.hiddenIO, `HiddenIO, .isPartial),
       (`TeslaValve.Test.Refused.doesIO, `concealed, .doesIO),
       (`TeslaValve.Test.Refused.doesIO, `Job, .doesIO),
       (`TeslaValve.Test.Refused.doesIO, `world, .doesIO),
@@ -302,10 +308,11 @@ def selftest (place : String) : IO UInt32 := do
       (`TeslaValve.Test.Refused.openShape, `ConstantProof, .openShape),
       (`TeslaValve.Test.Refused.operation, `alias, .operation),
       (`TeslaValve.Test.Refused.openValue, `nested, .openValue)] do
-    let inModule (r : Refused) := r.module == module && r.name == name && r.why == why
-    failed := failed + (← expect (refused.any inModule) s!"{module}: {name} was not refused as {why.name}")
-    if why.inProofs then
-      failed := failed + (← expect (asProofs.any inModule) s!"{module}: {name} passed in a proof library")
+    let refusedAs (reason : Refusal) (r : Refused) := r.module == module && r.name == name && r.why == reason
+    failed := failed + (← expect (refused.any (refusedAs why)) s!"{module}: {name} was not refused as {why.name}")
+    if let some reason := proofReason module why then
+      failed := failed + (← expect (asProofs.any (refusedAs reason))
+        s!"{module}: {name} was not refused as {reason.name} in a proof library")
   failed := failed + (← expect (!refused.any (·.name == `TeslaValve.Test.Refused.singletonChoice.Admitted))
     "Refused: a one-value choice used as a decision error was refused")
   failed := failed + (← expect (!refused.any (·.name == `TeslaValve.Test.Refused.unusedType.Mount))

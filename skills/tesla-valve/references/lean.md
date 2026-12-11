@@ -75,8 +75,9 @@ Its types and definitions can use ordinary Lean. Each configured proof
 library must contribute a theorem. The gate checks its proofs and the
 docstrings it has. It refuses `unsafe`, `axiom`, `partial`,
 `noncomputable`, IO, and proofs that depend on `sorry`, `native_decide` or
-an axiom beyond Lean's own. A proof library may use an opaque type to leave
-its representation unspecified. An outside fact goes in the hypotheses of
+an axiom beyond Lean's own. A proof library may leave a type or type family
+opaque. The gate still checks its representation for IO and refuses partial
+definitions. An outside fact goes in the hypotheses of
 the theorem that uses it. The gate inspects retained default tactics for
 `sorry`, `admit` and `native_decide`. Lean discards proof-library `example`
 bodies after elaboration, so use `lake build --wfail` to catch their proof
