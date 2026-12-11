@@ -187,6 +187,25 @@ def accepted (place : String) : IO UInt32 := do
     | .ok _ => false) "Accepted: emit rust accepted a nested list")
   return failed
 
+/-- A bad attribute causes Git to print the directory name in full. The same
+name must survive on stdout so a link in that file can still be checked. -/
+private def multilinePath (loaded : Loaded) : IO UInt32 := IO.FS.withTempDir fun dir => do
+  let cwd ← IO.Process.getCurrentDir
+  try
+    IO.Process.setCurrentDir dir
+    let folder := "path\nerror: still a path"
+    let path := folder ++ "/item.rs"
+    IO.FS.createDir folder
+    IO.FS.writeFile (folder ++ "/.gitattributes") "* !\n"
+    IO.FS.writeFile path "// `TeslaValve.Test.Refused.Switch`\n"
+    discard <| IO.Process.run { cmd := "git", args := #["init", "-q"] }
+    discard <| IO.Process.run { cmd := "git", args := #["add", "--", path] }
+    let found ← mentions loaded #[path]
+    expect (found == #[(path ++ ":1", `TeslaValve.Test.Refused.Switch)])
+      s!"A newline in a path changed the scan result to {found}"
+  finally
+    IO.Process.setCurrentDir cwd
+
 /-- Every refusal has a fixture module, and each fixture gets only its expected refusal. -/
 def selftest (place : String) : IO UInt32 := do
   let root := `TeslaValve.Test.Refused
@@ -254,6 +273,17 @@ def selftest (place : String) : IO UInt32 := do
       (0, "12:00:00.000000 git.c:463 trace: built-in: git grep\n")] do
     failed := failed + (← expect (grepError code stderr.toUTF8).isNone
       s!"grepError: git's exit {code} with stderr {stderr.quote} is read as failed")
+  failed := failed + (← multilinePath loaded)
+  let warning := "path\nfatal: still a path"
+  let messages := s!"warning: {warning}\n"
+  let event := fun (msg : String) => (Json.mkObj [("event", .str "error"), ("msg", .str msg)]).compress ++ "\n"
+  let done := "{\"event\":\"exit\"}\n"
+  for code in [0, 1] do
+    failed := failed + (← expect (grepError code messages.toUTF8 (event warning ++ done).toUTF8).isNone
+      "grepError: a newline in a warning failed a complete scan")
+    failed := failed + (← expect (grepError code (messages ++ "error: unreadable\n").toUTF8
+      (event warning ++ event "unreadable" ++ done).toUTF8).isSome
+      "grepError: a warning hid a read error")
   if (← (mentions loaded #[":(nonsense)x"]).toBaseIO) matches .ok _ then
     IO.eprintln "error: a git grep that fails is read as no links"
     failed := failed + 1
