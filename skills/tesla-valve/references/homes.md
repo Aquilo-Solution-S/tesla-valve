@@ -27,7 +27,8 @@ say so. A project without a Lean gate needs a [setup proposal](../../prepare/ref
 for its first consequential rule. An unbuilt spec can drift just like a
 mockup no browser spec walks.
 
-The missing checker is a gap: one gap issue per checker, not per rule. It
+Follow the [scope for tracker changes](../SKILL.md#at-a-gap) throughout.
+For a missing checker, group the waiting rules in one gap issue. It
 names the checker, what the project runs today, the rules that wait for it,
 and done-when: a file the checker refuses. A rule that newly waits is added
 to it. Search the closed issues too, as:

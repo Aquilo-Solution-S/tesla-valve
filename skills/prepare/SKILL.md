@@ -89,7 +89,8 @@ the shapes that do not count yet, because their enforcer is off or its proof
 failed, with the findings that keep each rule off. Their runtime checks stay
 until it is on.
 
-What stays off is a gap, and the report does not outlast the chat. Each
+What stays off is a gap. If tracker changes are outside the user's scope,
+include the gap in the report and leave the tracker alone. Otherwise each
 language has one gap issue for its enforcers, as the tesla-valve skill's
 [Homes](../tesla-valve/references/homes.md) says. Search for it, the closed
 ones too. One closed as not planned is the project's decision on the

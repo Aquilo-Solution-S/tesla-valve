@@ -30,7 +30,7 @@ order refuses.
 Find out which enforcers the project runs, in its config and its CI. A check or
 a test goes only where its replacement is enforced. Where an enforcer is
 missing, the checks it would replace stay: name them, suggest the prepare
-skill, and file the gap as
+skill, and report the gap as
 [Homes](../tesla-valve/references/homes.md) says. Configs and CI do not
 change here.
 
@@ -107,11 +107,9 @@ A slice moves one stream: its type, its spring and its callers.
   forbidden uses, verify the [reason for refusal](../tesla-valve/SKILL.md#tests).
   Only then remove a redundant check or test and name the enforcer that
   covers it. Until the shape lands, a comment may be the only record of intent.
-- A row that changes only words rides in the slice of its stream. A gap row
-  searches the tracker for an open issue first, files one where there is
-  none, with the parts the tesla-valve skill names under "At a gap", and
-  then lands the shape. The tree names no issue, and says nothing of "yet":
-  the shape is all it says.
+- A row that changes only words rides in the slice of its stream. For a gap
+  row, follow [At a gap](../tesla-valve/SKILL.md#at-a-gap), then land the
+  shape. Keep issue references in the tracker.
 - After each slice, show the diff and the checks passing, and go on when the
   user agrees.
 
@@ -131,4 +129,4 @@ A slice moves one stream: its type, its spring and its callers.
 
 One line per row of the plan, not per test: what the check was, and what holds
 it now (a shape, the spring, the commit), or why it stays. A gap row names its
-issue.
+issue if one exists.

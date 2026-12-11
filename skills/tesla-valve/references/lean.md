@@ -12,8 +12,14 @@ consume stock already released to another customer.
 | Does the implementation agree? | Generated code or replay against the function callers use | The generated values or the inputs and outputs compared |
 | Can two requests both commit? | A test at the real transaction boundary | The store and interleaving exercised by the test |
 
-One implementation is enough. Find the existing decision in the ledger or
-write the smallest one that can express the rule. For a finite protocol,
+First find the project's Lean gate. If it is missing, propose
+[setup through prepare](../../prepare/references/lean.md). In an
+application-only task, use the project's current tests and report the gap.
+For example, test a revoked share by retrying a previously successful read
+after revocation commits. Leave the Lake package and CI for setup.
+
+With the gate in place, find the existing decision in the ledger or write
+the smallest one that can express the rule. For a finite protocol,
 specify the transitions and prove what holds across steps. For a permission,
 prove which callers can gain access. For an architectural boundary, model
 allowed dependencies and check the actual imports against that model.
@@ -366,5 +372,3 @@ proof-library invariants, apply the [planted-violation control rule](../SKILL.md
 to a snapshot of the live store (for example, corrupting one pin or state
 transition on a valid snapshot and asserting the checker reports that exact
 violation).
-
-[Set up the gate and run the tool's selftest.](../../prepare/references/lean.md)

@@ -2,7 +2,8 @@
 name: tesla-valve
 description: >
   Use on any coding task, including planning, writing, fixing, refactoring
-  and reviewing, and when writing a style guide, review checklist or prompt.
+  and reviewing, especially when a finding calls for a check or a diff adds
+  one. Also use when writing a style guide, review checklist or prompt.
   Start consequential features with the intent that must survive a rewrite.
   Specify it in Lean 4, even for one implementation. Make misuse impossible
   with types, check outside data where it enters and test the intent.
@@ -29,8 +30,9 @@ local details such as a private constructor or display formatting in code.
 
 If you leave a consequential rule out of Lean, say why and name what checks
 it, or say what remains unchecked. If the project lacks a Lean gate, cover
-the rule with a test and propose setup. Respect the user's scope for changes
-to tooling and CI.
+the rule with a test and propose setup. Change tooling or CI only in scope.
+With permission to write to the tracker, find or file one gap issue for the
+missing gate. Otherwise report the gap in your reply.
 
 ## Before you write
 
@@ -138,12 +140,11 @@ critique that only rephrases is the last round.
   nothing does, keep the check.
 - A type that needs a paragraph of comment to be understood loses to a plain
   check at the spring.
-- A shape costs its fixtures and proofs, and pays where a mistake can travel:
-  into another module, across a boundary, into a later change. In a one-file
-  script or a demo it only adds load: keep the code plain, but keep the check
-  of outside data at the spring and a test of what the code computes. A script
-  that prunes old backups needs no Backup type around a file name, and still a
-  test that it keeps the newest seven.
+- A shape costs its fixtures and proofs. It pays where a mistake can travel
+  into another module, across a boundary or into a later change. A script
+  that prunes backups needs no Backup type around a file name. Even in one
+  file, the retention policy matters. Specify which backups must survive
+  and test that the script keeps the newest seven.
 
 ## Rules you write
 
@@ -196,7 +197,7 @@ the reference for its language: [Rust](references/rust.md),
 
 Before trusting a shape, find its enforcer in the project's config and CI.
 Where it is missing, keep the check, tell the user that the prepare skill
-sets it up, and file the gap as [Homes](references/homes.md) says. Do not
+sets it up, and report the gap as [Homes](references/homes.md) says. Do not
 change tools, configs or CI in the middle of a task.
 
 ### Failures on valid inputs
@@ -318,10 +319,10 @@ provider is not wired, another system's contract is not there.
   is missing. Such a test is not deleted. It becomes the test of the
   refusal: `no_provider_is_refused` asserts `Refusal::NoProvider`, which
   the contract allows before and after the gap closes.
-- **File one gap issue,** labelled `gap`, after searching the tracker for an
-  open one: one open issue per rule and symbol. It names the target (the
-  home and the rule), the state (the file and symbol, and what it does
-  instead), the obstacle, and done-when: the test that closes it. The issue
+- **When authorized to write to the tracker**, search for an open issue
+  before filing one labelled `gap`. Keep one open issue per rule and symbol.
+  Without permission, give the same details in your reply. Include the
+  target, current behaviour, obstacle and test that closes the gap. The issue
   names the code, and the code does not name the issue. The sentence that
   carried the gap then leaves the tree: "no vectors until the provider is
   wired" goes, and the rule it deferred, "the receiver gets vectors", stays
@@ -348,5 +349,5 @@ If the change added, moved or removed checks or tests, end with one line per
 shape or spring, not per test: what moved, and what holds it now (a shape, the
 spring, or the commit).
 
-If the change stopped at a gap, name the gap issue and the shape that says so
-in the code.
+If the change stopped at a gap, explain what remains and how the code handles
+it. Link the gap issue if there is one.

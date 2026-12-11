@@ -19,8 +19,9 @@ local details such as a private constructor or display formatting in code.
 
 If you leave a consequential rule out of Lean, say why and name what checks
 it, or say what remains unchecked. If the project lacks a Lean gate, cover
-the rule with a test and propose setup. Respect the user's scope for changes
-to tooling and CI.
+the rule with a test and propose setup. Change tooling or CI only in scope.
+With permission to write to the tracker, find or file one gap issue for the
+missing gate. Otherwise report the gap in your reply.
 
 ## Before you write
 
@@ -128,12 +129,11 @@ critique that only rephrases is the last round.
   nothing does, keep the check.
 - A type that needs a paragraph of comment to be understood loses to a plain
   check at the spring.
-- A shape costs its fixtures and proofs, and pays where a mistake can travel:
-  into another module, across a boundary, into a later change. In a one-file
-  script or a demo it only adds load: keep the code plain, but keep the check
-  of outside data at the spring and a test of what the code computes. A script
-  that prunes old backups needs no Backup type around a file name, and still a
-  test that it keeps the newest seven.
+- A shape costs its fixtures and proofs. It pays where a mistake can travel
+  into another module, across a boundary or into a later change. A script
+  that prunes backups needs no Backup type around a file name. Even in one
+  file, the retention policy matters. Specify which backups must survive
+  and test that the script keeps the newest seven.
 
 ## Rules you write
 
