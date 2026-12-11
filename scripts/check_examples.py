@@ -125,6 +125,18 @@ def refuses(name: str, language: Language, bad: Path) -> tuple[bool, str]:
     return True, output
 
 
+def check_replay() -> tuple[bool, str]:
+    rust = examples / "rust"
+    passed, output = run([["cargo", "build", "--locked", "--example", "reservation"]], rust)
+    if not passed:
+        return False, output
+    program = rust / os.environ["CARGO_TARGET_DIR"] / "debug" / "examples" / "reservation"
+    passed, replay = run(
+        [["lake", "exe", "shop", "replay", "Shop.Reservation.step", "--", str(program)]], examples / "lean"
+    )
+    return passed, output + replay
+
+
 def check_lean_artifacts() -> tuple[bool, str]:
     lean = examples / "lean"
     passed, output = run([["lake", "exe", "vectors"]], lean)
@@ -163,6 +175,7 @@ def main() -> None:
         passed = report(f"{name}: the example passes", *run(language.checks, examples / name))
         results.append(passed)
         if name == "lean" and passed:
+            results.append(report("lean: Rust agrees on every reservation transition", *check_replay()))
             results.append(report("lean: regenerated Rust and vectors match the commit", *check_lean_artifacts()))
         for bad in sorted((examples / "bad" / name).iterdir()):
             results.append(report(f"{name}: {bad.name} is refused", *refuses(name, language, bad)))

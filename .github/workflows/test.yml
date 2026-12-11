@@ -136,5 +136,9 @@ jobs:
           lake build --wfail
           lake test
 
-      - name: The example passes, and its emitted files match the commit
+      - name: Install the shop's pinned Rust toolchain for replay
+        working-directory: examples/rust
+        run: rustup toolchain install
+
+      - name: Check generated files and replay the Lean reservation decision against Rust
         run: python3 scripts/check_examples.py lean

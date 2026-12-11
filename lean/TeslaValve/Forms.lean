@@ -16,7 +16,7 @@ The ledger allows seven forms, so that a view can draw all of it by evaluation:
   decides;
 - a rule: a `theorem` about the ledger, proved without `sorry`, `native_decide` or an
   axiom beyond Lean's three;
-- a rejected design: a rule named `not_…`, which shows the alternative breaks the ledger.
+- a rejected design: a rule named `not_…`, displayed as a rejection in the view.
 
 The check refuses a choice with at most one value and a structure with no fields.
 A decision that returns `Except <Error> _` and both succeeds and refuses may name its
@@ -1030,7 +1030,7 @@ def check (config : Config) : IO UInt32 := do
         IO.println s!"{module}: no scope lists it, so no code owes its declarations"
   if emptyProofs.isEmpty && refused.isEmpty && unresolved.isEmpty && linkOnly.isEmpty && owed == 0 then
     let proofs := if loaded.proofs.isEmpty then "" else s!", beside {loaded.proofs.size} proof modules"
-    let holders := if config.scopes.isEmpty then "" else s!", held by the code of {config.scopes.length} scopes"
+    let holders := if config.scopes.isEmpty then "" else s!", references checked in {config.scopes.length} scopes"
     IO.println s!"{config.ledger}: {loaded.written.size} declarations in {loaded.modules.size} modules{proofs}, each in its form{holders}"
     if !inventory.isEmpty then IO.println (proofReport inventory)
     return 0

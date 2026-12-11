@@ -9,10 +9,34 @@ def expect (holds : Bool) (message : String) : IO UInt32 := do
 def includes (text fragment : String) : Bool :=
   (text.splitOn fragment).length > 1
 
+/-- A successful exit alone cannot establish that the program follows the ledger. -/
+def replayTests (loaded : Loaded) : IO UInt32 := do
+  let mut failed := 0
+  for name in ["TeslaValve.Test.Accepted.missing", "TeslaValve.Test.Accepted.Probe._key",
+      "TeslaValve.Test.Proofs.stateful"] do
+    failed := failed + (← expect (← replayRows loaded name).isNone s!"Replay accepted {name}")
+  let some rows ← replayRows loaded "TeslaValve.Test.Accepted.Relabel.clearAlert"
+    | return ← expect false "Replay missed clearAlert"
+  let result := fun (stdout : String) => IO.Process.Output.mk 0 stdout ""
+  let right := result r#"[{"error":"alertActive"},{"ok":false}]"#
+  failed := failed + (← expect (checkAnswers rows right).isOk "Replay rejected the correct batch")
+  let wrong := result r#"[{"ok":false},{"ok":false}]"#
+  failed := failed + (← expect (match checkAnswers rows wrong with
+    | .error why => includes why "input [true]" && includes why "alertActive" && includes why "ok"
+    | .ok () => false) "Replay missed a program that clears an active alert")
+  for bad in ["", "{}", "[]", r#"[{"error":"alertActive"}]"#,
+      r#"[{"error":"alertActive"},{"ok":false},null]"#] do
+    failed := failed + (← expect (checkAnswers rows (result bad)).toOption.isNone s!"Replay accepted '{bad}'")
+  failed := failed + (← expect (checkAnswers #[] (result "[]")).toOption.isNone "Replay accepted an empty table")
+  failed := failed + (← expect (checkAnswers rows { right with exitCode := 1 }).toOption.isNone
+    "Replay ignored a program failure after correct output")
+  return failed
+
 /-- The outputs and scope scan of a ledger that passes the forms. -/
 def accepted (place : String) : IO UInt32 := do
   let libraries := [`TeslaValve.Test.Proofs, `TeslaValve.Test.EmptyProofs, `TeslaValve.Test.MissingProofs]
   let loaded ← Config.load { ledger := `TeslaValve.Test.Accepted, proofs := libraries }
+  let replayFailures ← replayTests loaded
   let refused ← refusals loaded
   let mut failed ← expect refused.isEmpty
     s!"Accepted: unexpected refusals {(refused.map fun r => s!"{r.name} {r.why.says}").toList}"
@@ -185,7 +209,7 @@ def accepted (place : String) : IO UInt32 := do
   failed := failed + (← expect (match nested with
     | .error why => includes why "NestedList.groups" && includes why "nested lists"
     | .ok _ => false) "Accepted: emit rust accepted a nested list")
-  return failed
+  return failed + replayFailures
 
 /-- A bad attribute causes Git to print the directory name in full. The same
 name must survive on stdout so a link in that file can still be checked. -/
@@ -379,5 +403,5 @@ unsafe def main : IO UInt32 := do
   enableInitializersExecution
   let accepted ← accepted place
   if accepted == 0 then
-    IO.println "Accepted: vectors, view, Rust emission and full-name scopes passed"
+    IO.println "Accepted: replay, vectors, view, Rust emission and full-name scopes passed"
   return refused + accepted

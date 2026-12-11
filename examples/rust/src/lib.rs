@@ -6,6 +6,7 @@ use serde::Deserialize;
 pub mod before;
 mod ledger;
 mod postcode;
+pub mod reservation;
 
 pub use postcode::Postcode;
 

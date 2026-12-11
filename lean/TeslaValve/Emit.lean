@@ -107,20 +107,30 @@ partial def toJson (env : Environment) (e : Expr) : Except String Json := do
     | _ => throw s!"{e} did not reduce to a ledger value"
   | _ => throw s!"{e} did not reduce to a ledger value"
 
+/-- A row of a finite decision table. Only the inputs go to a replay program. -/
+structure DecisionRow where
+  inputs : Array Json
+  answer : Json
+
+/-- The same rows drive exported fixtures and live replay. -/
+def decisionRows (loaded : Loaded) (w : Written) : IO (Option (Array DecisionRow)) := do
+  if !loaded.modules.contains w.module then return none
+  let some inputs := w.decisionInputs loaded | return none
+  let mut rows := #[]
+  for combination in combinations loaded.env inputs do
+    let answer ← loaded.reduce w.name combination.toArray
+    let row ← computed w.name do
+      return DecisionRow.mk (← combination.mapM (toJson loaded.env)).toArray (← toJson loaded.env answer)
+    rows := rows.push row
+  return some rows
+
 /-- Every decision of the ledger, by its full name, with its answer to each of its inputs. -/
 def emitVectors (loaded : Loaded) : IO Json := do
   let mut decisions := #[]
   for w in loaded.written do
-    if !loaded.modules.contains w.module then continue
-    let some inputs := w.decisionInputs loaded | continue
-    let mut rows := #[]
-    for combination in combinations loaded.env inputs do
-      let answer ← loaded.reduce w.name combination.toArray
-      let (inputs, output) ← computed w.name do
-        return ((← combination.mapM (toJson loaded.env)).toArray, ← toJson loaded.env answer)
-      rows := rows.push (Json.mkObj [
-        ("in", .arr inputs), ("out", output)])
-    decisions := decisions.push (w.name.toString, Json.arr rows)
+    let some rows ← decisionRows loaded w | continue
+    let vectors := rows.map fun row => Json.mkObj [("in", .arr row.inputs), ("out", row.answer)]
+    decisions := decisions.push (w.name.toString, Json.arr vectors)
   return .mkObj decisions.toList
 
 /-- Prints what `emit rust` or `emit vectors` hands to the code. -/
