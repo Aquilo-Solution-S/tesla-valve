@@ -762,31 +762,37 @@ private def grepMatches (bytes : ByteArray) : List (String × String × String) 
       fields := 0
   return matchesFound.toList
 
-private def diagnosticText (bytes : ByteArray) : String :=
-  (String.fromUTF8? bytes).getD (String.ofList (bytes.toList.map (Char.ofNat ·.toNat)))
+private def byteChars (bytes : ByteArray) : String :=
+  String.ofList (bytes.toList.map (Char.ofNat ·.toNat))
 
 /-- Git Trace2 frames each diagnostic as one JSON event, including embedded newlines.
 It labels warnings as errors too, so require a matching warning for each such event.
 A missing or incomplete trace cannot clear an apparent error. -/
-private def onlyWarnings (text : String) (trace : ByteArray) : Bool := Id.run do
+private def onlyWarnings (stderr trace : ByteArray) : Bool := Id.run do
+  let text := byteChars stderr
   let mut finished := false
-  for line in (diagnosticText trace).splitOn "\n" do
+  for line in (byteChars trace).splitOn "\n" do
     if line.isEmpty then continue
     let .ok record := Json.parse line | return false
     let .ok event := record.getObjValAs? String "event" | return false
     if event == "exit" then finished := true
     if event == "error" then
       let .ok msg := record.getObjValAs? String "msg" | return false
-      if !text.contains s!"warning: {msg}\n" || text.contains s!"error: {msg}\n" then return false
+      -- Git's vreportf replaces ASCII controls and limits the whole diagnostic to
+      -- 4095 bytes plus newline. Trace2 keeps the original bytes, even past the cut.
+      let rendered := msg.map fun c =>
+        if (c < ' ' && c != '\t' && c != '\n') || c.toNat == 127 then '?' else c
+      let printed (label : String) := text.contains (((label ++ rendered).take 4095).toString ++ "\n")
+      if !printed "warning: " || printed "error: " then return false
   return finished
 
 /-- Git exits 1 on no match, and can exit 0 or 1 after a read error. A path in a
 warning can put `error: ` at the start of a line even on a complete scan. -/
 def grepError (code : UInt32) (stderr : ByteArray) (trace : ByteArray := .empty) : Option String :=
-  let text := diagnosticText stderr
+  let text := (String.fromUTF8? stderr).getD (byteChars stderr)
   let failed := (text.splitOn "\n").any fun line =>
     line.startsWith "error: " || line.startsWith "fatal: "
-  if code > 1 || (failed && !onlyWarnings text trace) then some s!"git grep: {text.trimAscii}" else none
+  if code > 1 || (failed && !onlyWarnings stderr trace) then some s!"git grep: {text.trimAscii}" else none
 
 /-- Root mentions in tracked text files, with the repository root for reading those files.
 A matched line that is not UTF-8 is skipped. -/

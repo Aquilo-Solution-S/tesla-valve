@@ -284,6 +284,11 @@ def selftest (place : String) : IO UInt32 := do
     failed := failed + (← expect (grepError code (messages ++ "error: unreadable\n").toUTF8
       (event warning ++ event "unreadable" ++ done).toUTF8).isSome
       "grepError: a warning hid a read error")
+  let long := String.ofList (List.replicate 5000 'x')
+  let raw := "file\x01\nerror: " ++ long
+  let shown := ("warning: file?\nerror: " ++ long).take 4095
+  failed := failed + (← expect (grepError 0 (shown.toString ++ "\n").toUTF8 (event raw ++ done).toUTF8).isNone
+    "grepError: Git sanitized and shortened a path in a warning")
   if (← (mentions loaded #[":(nonsense)x"]).toBaseIO) matches .ok _ then
     IO.eprintln "error: a git grep that fails is read as no links"
     failed := failed + 1
