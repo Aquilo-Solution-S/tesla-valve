@@ -62,9 +62,9 @@ List every check and every test of shape in the scope.
   - **A gap in the tree:** an "until #212", a stand-in, a test that asserts
     what is missing. It is a row: it becomes the shape that says so, and one
     gap issue.
-  - **A line of the project's guide that asks for what the tesla-valve
-    skill removes,** as a `TODO` for what is not built yet. It is a row: the
-    line is corrected, as "Rules you write" there says.
+  - **A project convention** such as a required `TODO` for a gap. Check what
+    enforces it. If changing it is in scope, show the cost of the conflict
+    and let the user decide. A release tool may depend on the marker.
   - **What only the words hold.** It stays as it is, and gets no row.
 
 ## 3. Plan
@@ -95,14 +95,13 @@ The user picks the rows.
 
 A slice moves one stream: its type, its spring and its callers.
 
-- The tests pass before the slice and after it. A slice changes how the code is
-  shaped, never what it computes.
-- Add first: the spring test that feeds the bad data, and, where the toolchain
-  checks one, the line that proves the wrong use does not compile. Delete
-  second: the check, and each test the shape now covers, naming the enforcer
-  that does. Where the row's check is a comment, the comment goes here, and
-  never before its shape lands: until then it is the only place the intent is
-  written.
+- The tests pass before the slice and after it. Where a [Lean replay](../tesla-valve/references/lean.md#replay-a-finite-decision)
+  covers the stream, run the same decision against both versions. Changing
+  the decision to fit the refactor could hide a changed refusal.
+- Add the spring test that feeds the bad data. Where the toolchain checks
+  forbidden uses, verify the [reason for refusal](../tesla-valve/SKILL.md#tests).
+  Only then remove a redundant check or test and name the enforcer that
+  covers it. Until the shape lands, a comment may be the only record of intent.
 - A row that changes only words rides in the slice of its stream. A gap row
   searches the tracker for an open issue first, files one where there is
   none, with the parts the tesla-valve skill names under "At a gap", and

@@ -1,9 +1,26 @@
 # Lean
 
-Give each rule a home the gate can read. A ledger in Lean holds the rules
-its forms can express. The compiler checks the proofs. The ledger tool checks
-the forms and the ties to code, draws the ledger, and gives the code values
-and test vectors.
+Start with a mistake the system could make. Accepting a cancellation after
+shipment could release stock twice. What evidence would catch it?
+
+| Question | Evidence | What it covers |
+| --- | --- | --- |
+| Which policy did we choose? | A constant or a decision with its reason | The answer the project intends |
+| What follows from it? | A theorem over the actual decision | The stated conclusion under its hypotheses |
+| Where does the project use it? | A full-name link and a checked scope | A reference in the right part of the tree |
+| Does the implementation agree? | Generated code or replay against the function callers use | The generated values or the inputs and outputs compared |
+| Can two requests both commit? | A test at the real transaction boundary | The store and interleaving exercised by the test |
+
+Keep a local rule in a type or test when that already covers the failure.
+A ledger earns its cost when codebases must agree or a change to one rule can
+break another. Start with one such decision and follow it through CI.
+
+A proof that the chosen mode differs from another constructor records a
+choice. Ask which change to behaviour would make the theorem false. For a
+rejected design, show the counterexample or the invariant it violates. The
+`not_` prefix only changes the presentation in `view`. Read the proposition
+and check that its assumptions are reachable. A theorem about successful
+cancellation could hold vacuously if cancellation always failed.
 
 ## The forms
 
@@ -15,7 +32,7 @@ and test vectors.
 | Decision | A `def` that matches its closed inputs case by case into ledger values. |
 | State machine | A decision from state and event to state, or to `Except Refusal State`. The event is a closed choice of its own. |
 | Theorem | A proved rule about the ledger. |
-| Rejected design | A theorem named `not_…` that shows which rule an alternative breaks. |
+| Rejected design | Name a theorem `not_…` to display the alternative as rejected. |
 
 In every alternative of a decision match, including nested matches and
 or-patterns, name a constructor at each pattern position down to its fields.
@@ -70,6 +87,95 @@ theorem local_shipping_is_faster : shippingDays .local < shippingDays .standard 
 
 end Shop.Shipping
 ```
+
+## Replay a finite decision
+
+Use closed choices for the inputs to a small decision. Separate quantities
+that do not affect the choice. The shop decides a transition from the phase
+and event. Its proof library uses that same transition to prove
+`Spec.cancel_releases` for *any* quantity.
+
+<!-- code: examples/lean/Shop/Reservation.lean#transition -->
+```lean
+/-- Only a placed order can still be shipped or cancelled. -/
+inductive Phase where
+  | placed
+  | shipped
+  | cancelled
+  deriving DecidableEq
+
+/-- A request to finish the order. -/
+inductive Event where
+  | ship
+  | cancel
+
+/-- The order already finished, possibly before a retry reached us. -/
+inductive Refusal where
+  | alreadyShipped
+  | alreadyCancelled
+  deriving DecidableEq
+
+/-- The first request wins. Later requests report what happened. -/
+def step : Phase → Event → Except Refusal Phase
+  | .placed, .ship => .ok .shipped
+  | .placed, .cancel => .ok .cancelled
+  | .shipped, .ship | .shipped, .cancel => .error .alreadyShipped
+  | .cancelled, .ship | .cancelled, .cancel => .error .alreadyCancelled
+
+/-- After a successful request, even a different request must be refused. -/
+theorem first_wins (before after : Phase) (first later : Event)
+    (h : step before first = .ok after) : ∃ why, step after later = .error why := by
+  cases before <;> cases first <;> simp [step] at h <;> subst after <;> cases later <;> simp [step]
+```
+
+Build and check the ledger first. From the shop's Lean package, run the
+[prepared adapter](../../prepare/references/lean.md#replay-in-ci).
+
+```sh
+lake exe shop replay Shop.Reservation.step -- ../rust/target/debug/examples/reservation
+```
+
+The general form is `lake exe <ledger> replay <full.name> -- <program> [args...]`.
+The program runs once, with arguments passed directly. It gets a JSON array
+of argument arrays on stdin and writes one JSON array of answers to stdout,
+in input order. For example, an input pair `["placed","ship"]` has the answer
+`{"ok":"shipped"}`. Use the [vector encoding](#what-the-ledger-gives-the-code)
+for each value. Keep diagnostics on stderr. Return a refusal as data and
+exit zero. A process failure, malformed batch, missing or extra answer, or
+different value fails replay.
+
+The adapter should only translate the wire format and call the implementation.
+Copying the decision into the adapter would leave production code untested.
+
+<!-- code: examples/rust/examples/reservation.rs -->
+```rust
+//! Adapter for `Shop.Reservation.step`. Lean sends only the inputs.
+use serde_json::json;
+use shop::reservation::{Event, Phase};
+use std::io;
+
+fn main() -> serde_json::Result<()> {
+    let inputs: Vec<(Phase, Event)> = serde_json::from_reader(io::stdin().lock())?;
+    let answers: Vec<_> = inputs
+        .into_iter()
+        .map(|(phase, event)| match phase.step(event) {
+            Ok(next) => json!({ "ok": next }),
+            Err(why) => json!({ "error": why }),
+        })
+        .collect();
+    serde_json::to_writer(io::stdout().lock(), &answers)
+}
+```
+
+Replay compares the entire finite table, including the precise refusal.
+It cannot detect a mistake shared by model and implementation. Keep a test of
+the intended result and a test at any boundary the adapter bypasses. For
+example, a database still has to serialize competing requests.
+
+The table grows as the product of the input sizes and is held in memory.
+For a large or unbounded input such as a quantity, prove the property in a
+proof library and compare the implementation on selected boundary cases.
+Report that sample separately from exhaustive replay.
 
 ## Proof libraries
 
@@ -156,8 +262,8 @@ def test_a_backorder_never_arrives_sooner() -> None:
         assert delivery_date(Postcode("10115"), backorder, date(2026, 10, 6)) >= in_stock
 ```
 
-A scope names a prefix of modules and the repository paths whose code
-holds them. Every declaration in the scope must be named there by its full
+A scope names a prefix of modules and the repository paths where references
+must appear. Every declaration in the scope must be named there by its full
 name, or be stated in a declaration that is. Constructors and fields
 belong to their type. A theorem counts only when
 the code names the theorem itself. A decision that names a type in its
@@ -238,10 +344,11 @@ def test_the_code_decides_the_days_the_spec_decides(postcode: Postcode) -> None:
 ```
 
 `lake exe shop view` prints Markdown from the Lean. It shows the ledger's
-shapes, values and decision tables, with theorems beside them. In proof
+shapes, values and decision tables. Each theorem shows its proposition beside
+the description, so a reader can inspect the hypotheses. In proof
 libraries it labels propositional structure fields as premises, using the
-field's docstring or the proposition itself. Both commands name each proof
-theorem's axioms. The check also counts theorems using `propext`, `Quot.sound`
+field's docstring or the proposition itself. `view` and `check` name each
+proof-library theorem's axioms. The check also counts theorems using `propext`, `Quot.sound`
 or `Classical.choice` and those using none.
 
 Where a runtime invariant checker verifies a stateful system against

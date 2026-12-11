@@ -25,7 +25,8 @@
     "defaultPrompt": [
       "Map the streams for this feature before writing code.",
       "Which checks in this diff can become shapes?",
-      "Which of these tests does the compiler already cover?"
+      "Which of these tests does the compiler already cover?",
+      "Replay a Lean ledger decision against its implementation."
     ],
     "brandColor": "#2a7fc0"
   }

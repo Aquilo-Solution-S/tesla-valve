@@ -6,7 +6,7 @@ short prose rule, with its why and one example.
 
 | kind of rule | home | what checks it |
 | --- | --- | --- |
-| a shape, an invariant, a protocol | the type that carries it in the code; where more than one codebase must keep it, the rule is ahead of the code, or no type can state it, declarations in a spec language the compiler checks: [Lean](lean.md) | the compiler; and the code, by what it emits, replays or names |
+| a shape, an invariant, a protocol | the type that carries it in the code; where more than one codebase must keep it, the rule is ahead of the code, or no type can state it, declarations in a spec language the compiler checks: [Lean](lean.md) | the compiler checks the model. Generated values or [replay](lean.md#replay-a-finite-decision) connect it to code. A name checks only the reference |
 | vocabulary | the type or the constructor that carries the word, in the code or in the spec: its docstring defines it | the compiler; emitters carry the names into the code |
 | a worked example, a case | an `example` or a `#guard` in the spec; in the code, the test that runs the case: beside the type, or end to end for a use case | the compiler; the test run |
 | what a screen shows and does | an implemented mockup: the product's own components in a mock mode, fed fixtures typed by the generated contract | the type checker on the fixtures; a browser spec that walks the mockup |

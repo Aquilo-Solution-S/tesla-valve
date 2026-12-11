@@ -2,7 +2,9 @@
 
 Put the ledger and its proof libraries in a Lake package beside the code.
 [The Lean reference](../../tesla-valve/references/lean.md) explains the forms
-and how the code holds the rules.
+and the [replay protocol](../../tesla-valve/references/lean.md#replay-a-finite-decision).
+Use the project's existing build and gate. A project with only local rules
+that its types cover can skip Lean.
 
 ## The tools
 
@@ -15,7 +17,8 @@ leanprover/lean4:v4.35.0
 ```
 
 Require the [teslavalve Lake package](../../../lean) and commit
-`lake-manifest.json`. A project outside this repository uses the tagged package.
+`lake-manifest.json`. For a released plugin use its matching tag. When working
+from a checkout before publication, use the path form below instead.
 
 ```toml
 [[require]]
@@ -59,7 +62,9 @@ supportInterpreter = true
 ```
 
 The program calls `TeslaValve.run` with the ledger, any proof libraries, and
-the scopes. A scope's paths are relative to the Git root. The scope and doc-comment scans skip generated Rust by its banner. Use `unscanned` for the tool's own example links
+the scopes. A scope's paths are relative to the Git root. The scope and
+doc-comment scans skip generated Rust by its banner. Use `unscanned` for
+the tool's own example links
 and for the intentionally broken links in the fixtures and the guide that
 quotes them.
 
@@ -77,6 +82,8 @@ unsafe def main (args : List String) : IO UInt32 :=
       { rules := `Spec.Stock, code := ["examples/rust/src"] },
       { rules := `Spec.Stock, code := ["examples/typescript/src"] },
       { rules := `Shop.Shipping, code := ["examples/rust/src"] },
+      { rules := `Shop.Reservation, code := ["examples/rust/src"] },
+      { rules := `Spec.Reservation, code := ["examples/rust/src"] },
     ]
     -- The tool has its own examples. The preparation guide quotes the broken links.
     unscanned := ["lean", "examples/bad/lean", "skills/prepare/references/lean.md"]
@@ -107,6 +114,31 @@ lake exe vectors
 lake exe shop emit rust > ../rust/src/ledger.rs
 git diff --exit-code HEAD
 ```
+
+## Replay in CI
+
+Pick one finite decision where two implementations can disagree at a cost.
+For the shop, a second request must report which operation already succeeded.
+Keep the ledger check above. It verifies references even when a branch in the
+implementation is wrong.
+
+`TeslaValve.run` dispatches `replay`. If a project has its own command parser,
+forward the decision name, executable and remaining arguments to
+`TeslaValve.replay config name cmd args`. Build the adapter from the same
+checkout as the implementation. For the shop, run these steps in
+`examples/lean` with Cargo's default target directory.
+
+```sh
+(cd ../rust && cargo build --locked --example reservation)
+lake exe shop replay Shop.Reservation.step -- ../rust/target/debug/examples/reservation
+```
+
+Check the case count against the input domain. The shop has three phases and
+two events. In a disposable checkout, change the shipped branch of
+`Phase::step` to return `AlreadyCancelled`. Rebuild the adapter and rerun
+replay. Require a nonzero exit naming the shipped input, the expected
+`alreadyShipped` refusal and the actual `alreadyCancelled` refusal. A build
+error or a missing executable would tell you nothing about the comparison.
 
 ## The refusals
 

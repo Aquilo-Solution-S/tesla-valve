@@ -31,6 +31,12 @@ it, or has it weaker: `strict` off, `default-signifies-exhaustive: true`, a
 lint set to warn where CI does not fail on warnings. Find the CI the project
 already runs and what it calls.
 
+For a Lean ledger, distinguish a proof, a checked reference and a comparison
+against the implementation. Where a consequential finite decision can drift,
+propose [replay in CI](references/lean.md#replay-in-ci). Demonstrate it by
+changing one answer in a disposable copy. Reuse an existing comparison if it
+already catches that change.
+
 Show the survey as a table before changing anything: enforcer, state, file.
 
 ## 2. Propose
@@ -61,10 +67,10 @@ A config that loads but enforces nothing looks the same as one that works. For
 each enforcer:
 
 1. Copy the project to a temporary directory, without build output.
-2. Add one small file that breaks exactly that rule. Each reference shows one
-   per enforcer; rewrite it in the project's own types.
-3. Run the checks. They must fail, and the output must name the rule or the
-   error code the file's `expect:` line gives.
+2. Break exactly one rule. Use a bad file in the project's own types or,
+   for replay, a wrong answer that still builds.
+3. Run the checks. Require the rule or error code from the file's `expect:`
+   line. For replay, require a mismatch on the input you changed.
 4. Delete the copy. The bad file never enters the project.
 
 Match on the tool's message, not on your own comment: leave the `expect:` line

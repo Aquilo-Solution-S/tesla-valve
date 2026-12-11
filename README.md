@@ -76,13 +76,40 @@ with a strict checker and lint rules, and keeps the runtime check wherever the
 types are gone. The enforcers for each rule:
 [hard and soft languages](MANIFESTO.md#hard-and-soft-languages).
 
-Each language has a [working example](examples) that CI runs. CI feeds the
-Rust, Go, Python and TypeScript enforcers files they must refuse. Lean's
-`lake test` exercises the ledger tool's refusals. The four examples are one
-shop, with a [ledger and proofs in Lean](examples/lean). Tests name the rules they
-hold and replay the vectors Lean writes. Rust reads shipping constants from
-the ledger. CI checks the links and scopes and regenerates the files. The
-ledger check also refuses doc comments that only link ledger rules.
+The [working examples](examples) implement one shop. CI feeds each
+language's enforcers files they must refuse.
+
+## Replay a decision with Lean 4
+
+Can an order ship after cancellation? The [shop ledger](examples/lean/Shop/Reservation.lean)
+defines the answer and proves that after one successful request, every later
+request is refused. A proof about that model still leaves a question. Does the
+[Rust shop](examples/rust/src/reservation.rs) return the right refusal?
+
+Run this from the repository root with the pinned Lean and Rust toolchains and
+Cargo's default target directory.
+
+```sh
+(cd examples/rust && cargo build --locked --example reservation)
+cd examples/lean
+lake build --wfail
+lake exe shop check
+lake exe shop replay Shop.Reservation.step -- ../rust/target/debug/examples/reservation
+```
+
+Lean sends every combination of phase and request to the program. It keeps
+the expected answers to itself. For example, returning the cancellation refusal
+for a shipped order makes replay exit with an error like this one.
+
+```text
+error: Shop.Reservation.step: input ["shipped","ship"]: expected {"error":"alreadyShipped"}, got {"error":"alreadyCancelled"}
+```
+
+Use a ledger when a shared decision is consequential and can drift. The
+[Lean guide](skills/tesla-valve/references/lean.md) shows the adapter contract,
+proofs about the model and where a real transaction still needs a test.
+[Prepare](skills/prepare/references/lean.md) shows how to run it in CI.
+Projects without a ledger can use the rest of the plugin on its own.
 
 ## The prompt
 

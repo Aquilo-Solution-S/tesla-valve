@@ -117,6 +117,13 @@ one is load. A dimension with nothing to report is left out of the report.
 - **Stale facts.** Where is a fact about the world read in one place and acted
   on in another? Between the two the world moves: stock is read when the page
   loads and decremented, unconditionally, when the order is placed.
+- **Recovery.** What happens when a reply is lost after a commit? A payment
+  retried with a fresh key could charge twice. Follow the original key and
+  payload to the point where a duplicate is refused or its result returned.
+- **Ledger evidence.** For a [Lean decision](../tesla-valve/references/lean.md),
+  read the proposition and follow the CI command to the implementation.
+  Could an incorrect refusal still pass? A link can resolve while a branch
+  returns the wrong reason. Distinguish all finite inputs from sampled cases.
 - **Volume.** What happens to the channel when the stream carries a thousand
   times more, or when the tenth variant arrives? Find where it narrows: a
   whole table read into memory, one round trip per order line, one lock around
