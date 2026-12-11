@@ -24,7 +24,7 @@ from a checkout before publication, use the path form below instead.
 [[require]]
 name = "teslavalve"
 git = "https://github.com/Aquilo-Solution-S/tesla-valve"
-rev = "v0.4.0"
+rev = "v0.5.0"
 subDir = "lean"
 ```
 
