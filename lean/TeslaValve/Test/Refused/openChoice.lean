@@ -9,3 +9,7 @@ inductive Stance : Prop where
   | up
   /-- Down. -/
   | down
+
+/-- The same proposition behind a reducible type. -/
+inductive HiddenStance : id Prop where
+  | up | down

@@ -197,7 +197,8 @@ partial def closed (loaded : Loaded) : Expr → Bool
   | .const name [] => loaded.owns name && !isStructure loaded.env name &&
     match loaded.env.find? name with
     | some (.inductInfo type) =>
-      !type.type.isProp && type.numParams == 0 && type.numIndices == 0 && !type.isRec &&
+      type.numParams == 0 && type.numIndices == 0 && !type.isRec &&
+      (Kernel.whnf loaded.env {} type.type).toOption.any (·.isType) &&
       type.all.length == 1 && type.ctors.all fun ctor => match loaded.env.find? ctor with
         | some info => let (args, result) := arrows info.type; result == .const name [] && args.all (closed loaded)
         | none => false

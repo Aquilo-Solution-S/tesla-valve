@@ -289,6 +289,7 @@ def selftest (place : String) : IO UInt32 := do
       (`TeslaValve.Test.Refused.isInstance, `outsideLamp, .isInstance),
       (`TeslaValve.Test.Refused.isInstance, `Shown.litLamp, .isInstance),
       (`TeslaValve.Test.Refused.openChoice, `Stance, .openChoice),
+      (`TeslaValve.Test.Refused.openChoice, `HiddenStance, .openChoice),
       (`TeslaValve.Test.Refused.doesIO, `concealed, .doesIO),
       (`TeslaValve.Test.Refused.doesIO, `Job, .doesIO),
       (`TeslaValve.Test.Refused.doesIO, `world, .doesIO),
