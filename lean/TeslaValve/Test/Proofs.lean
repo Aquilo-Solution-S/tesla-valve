@@ -52,3 +52,7 @@ theorem labelled : True := (fun (_ : TeslaValve.Test.Accepted.Probe.Label) => tr
 private theorem quiet : True := (fun (_ : IO Unit) => trivial) (pure ())
 
 end TeslaValve.Test.Proofs
+
+structure Reflexive where
+  n : Nat
+  ok : n = n := rfl

@@ -28,3 +28,7 @@ inductive TrafficLight where
 inductive PaintEvent where
   | toggle
   | paint (light : Light)
+
+/-- A default with a conditional that a constant could not use. -/
+structure LampLevel where
+  level : Nat := if true then 1 else 0

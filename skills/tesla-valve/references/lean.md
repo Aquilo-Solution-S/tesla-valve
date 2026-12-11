@@ -25,7 +25,9 @@ and can both succeed and refuse. A decision with the same answer for every input
 belongs in a constant. When a decision maps its single input's two values one-to-one
 onto a two-value choice or `Bool` (including a Bool identity or negation), use the
 input directly (write `!input` for the negation), or keep the rule as one comment
-at its holder. In a shape, drop a field that can only hold one value. Write empty
+at its holder. In a shape, drop a field that can only hold one value.
+Use the same operations in a field default as in a ledger constant. An
+invariant field can supply a proof such as `by decide`. Write empty
 lists and absent options at the use site.
 
 A ledger value is a closed choice, a shape, a `Nat`, a `Bool`, a `String`,

@@ -487,6 +487,27 @@ where
           | none => #[]
         usesIO (seen.insert name) (used.toList ++ more)
 
+/-- The defaults written on a structure, including overrides of inherited fields.
+Lean stores them in separate definitions that the constructor never names. -/
+private def fieldDefaults (env : Environment) (name : Name) : Array Name :=
+  if isStructure env name then
+    (getStructureFieldsFlattened env name (includeSubobjectFields := false)).filterMap
+      (getDefaultFnForField? env name)
+  else #[]
+
+/-- Earlier fields become parameters of the default. Lean wraps the actual term in
+one `id`. A proof of an invariant may use proof terms outside the value operations. -/
+private def defaultRefusal (loaded : Loaded) (name : Name) (inProofs : Bool) : MetaM (Option Refusal) := do
+  for fn in fieldDefaults loaded.env name do
+    let some (.defnInfo d) := loaded.env.find? fn | continue
+    if ← Meta.isProp d.type then continue
+    if doesIO loaded.env (.defnInfo d) then return some .doesIO
+    if !inProofs then
+      let body := d.value.getLambdaBody
+      let term := if body.isAppOfArity ``id 2 then body.appArg! else body
+      if !within loaded operations term then return some .operation
+  return none
+
 /-- Why a declaration its author wrote is refused, if it is: the first reason. In a proof
 library only the reasons that hold there count. -/
 def refusal (loaded : Loaded) (written : Written) (inProofs : Bool := false) : MetaM (Option Refusal) := do
@@ -507,6 +528,7 @@ def refusal (loaded : Loaded) (written : Written) (inProofs : Bool := false) : M
     (.isPolymorphic, !info.levelParams.isEmpty)]
   if let some (why, _) := basic.find? fun (why, holds) => holds && (!inProofs || why.inProofs) then
     return some why
+  if let some why ← defaultRefusal loaded name inProofs then return some why
   if inProofs then
     return if ← rests name then some .assumed else none
   let form : Option Refusal := match info with
@@ -631,13 +653,7 @@ def usedTypes (loaded : Loaded) : Std.HashSet Name := Id.run do
   let mut used := {}
   for written in loaded.written do
     if !written.standsAlone env then continue
-    -- A structure's field defaults, an inherited field's included, are constants of their
-    -- own, which its type does not name.
-    let defaults := if isStructure env written.name then
-        (getStructureFieldsFlattened env written.name (includeSubobjectFields := false)).filterMap
-          (getDefaultFnForField? env written.name)
-      else #[]
-    for name in namedBy env written.name written.info defaults do
+    for name in namedBy env written.name written.info (fieldDefaults env written.name) do
       let type := namedType env name
       if type != written.name then used := used.insert type
   return used

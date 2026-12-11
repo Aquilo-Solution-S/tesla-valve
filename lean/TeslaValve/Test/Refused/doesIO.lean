@@ -15,3 +15,7 @@ def world : Option IO.RealWorld := none
 
 /-- A computation hidden in an imported inductive and structure. -/
 def envelope : Option TeslaValve.Test.FixtureSupport.Envelope := none
+
+/-- A count whose default mentions an action. -/
+structure ActionBox where
+  n : Nat := (fun (_ : IO Unit) => 1) (pure ())

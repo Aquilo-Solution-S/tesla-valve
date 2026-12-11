@@ -296,6 +296,8 @@ def selftest (place : String) : IO UInt32 := do
       (`TeslaValve.Test.Refused.isPartial, `Grow, .isPartial),
       (`TeslaValve.Test.Refused.isPartial.opaqueSort, `Family, .isPartial),
       (`TeslaValve.Test.Refused.isPartial.hiddenIO, `HiddenIO, .isPartial),
+      (`TeslaValve.Test.Refused.operation, `LampLevel, .operation),
+      (`TeslaValve.Test.Refused.doesIO, `ActionBox, .doesIO),
       (`TeslaValve.Test.Refused.doesIO, `concealed, .doesIO),
       (`TeslaValve.Test.Refused.doesIO, `Job, .doesIO),
       (`TeslaValve.Test.Refused.doesIO, `world, .doesIO),

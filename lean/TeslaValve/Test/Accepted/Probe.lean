@@ -18,7 +18,7 @@ inductive Event where
 
 /-- A shape with a number and a flag. -/
 structure Window where
-  count : Nat
+  count : Nat := 0
   active : Bool
 
 /-- Whether an event allows a window. -/
@@ -29,7 +29,7 @@ def allowed : Event → Bool
 /-- A window opened by an allowed event. -/
 structure AllowedWindow where
   event : Event
-  ok : allowed event = true
+  ok : allowed event = true := by decide
 
 /-- The window red paint opens. -/
 def redWindow : AllowedWindow := ⟨.paint .red, rfl⟩
