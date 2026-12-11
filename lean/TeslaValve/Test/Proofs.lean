@@ -56,3 +56,9 @@ end TeslaValve.Test.Proofs
 structure Reflexive where
   n : Nat
   ok : n = n := rfl
+
+namespace DefaultTests
+
+def Id := Nat deriving DecidableEq
+
+end DefaultTests

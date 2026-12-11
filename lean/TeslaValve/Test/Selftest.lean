@@ -16,6 +16,8 @@ def accepted (place : String) : IO UInt32 := do
   let refused ← refusals loaded
   let mut failed ← expect refused.isEmpty
     s!"Accepted: unexpected refusals {(refused.map fun r => s!"{r.name} {r.why.says}").toList}"
+  failed := failed + (← expect (loaded.made.any (fun (_, n, _) => n == `DefaultTests.instDecidableEqId))
+    "Accepted: the instance from a def's deriving clause counted as written")
   let inventory ← proofAxioms loaded loaded.proofs
   failed := failed + (← expect (emptyProofLibraries libraries inventory ==
     [`TeslaValve.Test.EmptyProofs, `TeslaValve.Test.MissingProofs])
@@ -213,6 +215,8 @@ def selftest (place : String) : IO UInt32 := do
     let proofWhy := if module == fixture .isInstance then some .isNoncomputable else proofReason module why
     failed := failed + (← expect (proofsHere.isEmpty == proofWhy.isNone && proofsHere.all (some ·.why == proofWhy))
       s!"{module}: unexpected proof library refusals {proofsHere.toList.map (·.why.name)}")
+  failed := failed + (← expect (asProofs.any fun r => r.name == `Lamp.instDecidableEq && r.why == .isNoncomputable)
+    "Refused: a noncomputable instance inside its type's namespace passed in a proof library")
   -- Lean adds an equality binder for a named pattern. Admit its module to isolate the matcher check.
   match loaded.written.find? (·.name == `namedPayload), moduleOf loaded.env ``Eq with
   | some named, some eqModule =>
@@ -291,6 +295,10 @@ def selftest (place : String) : IO UInt32 := do
       (`TeslaValve.Test.Refused.unusedType, `TeslaValve.Test.Refused.unusedType.Tint, .unusedType),
       (`TeslaValve.Test.Refused.isInstance, `outsideLamp, .isInstance),
       (`TeslaValve.Test.Refused.isInstance, `Shown.litLamp, .isInstance),
+      (`TeslaValve.Test.Refused.isInstance, `Lamp.instDecidableEq, .isInstance),
+      (`TeslaValve.Test.Refused.isInstance, `Lamp.instInhabited, .isInstance),
+      (`TeslaValve.Test.Refused.isClass, `Labelled, .isClass),
+      (`TeslaValve.Test.Refused.isClass, `Measured, .isClass),
       (`TeslaValve.Test.Refused.openChoice, `Stance, .openChoice),
       (`TeslaValve.Test.Refused.openChoice, `HiddenStance, .openChoice),
       (`TeslaValve.Test.Refused.isPartial, `Grow, .isPartial),

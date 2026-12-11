@@ -277,7 +277,7 @@ def viewProofs (loaded : Loaded) (module : Name) : IO String := do
       let label := s!"{mark} **{escape (words w.name)}** (axioms: {axioms})"
       out := out.push (captioned label (← docOf env w.name))
     else if let .defnInfo d := w.info then
-      if !w.standsAlone env || isInstanceAnywhere env w.name then continue
+      if !w.standsAlone env || w.isInstance then continue
       let doc ← docOf env w.name
       let text ← if doc.isEmpty then
         pure (codeSpan (oneLine (← loaded.meta (Meta.ppExpr d.type)).pretty))

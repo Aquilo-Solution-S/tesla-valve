@@ -420,17 +420,10 @@ structure ProofAxioms where
   module : Name
   axioms : Array Name
 
-/-- Whether a name is an instance, a scoped one included: Lean finds a scoped instance only
-while its scope is open, so this reads the scoped registrations of every scope. -/
-def isInstanceAnywhere (env : Environment) (name : Name) : Bool :=
-  Meta.isInstanceCore env name ||
-    (Meta.instanceExtension.ext.getState env).scopedEntries.map.toList.any fun (_, entries) =>
-      entries.toList.any (·.globalName? == some name)
-
 /-- The inventory of a written theorem that contributes to its proof library. -/
 def Written.proofAxioms (w : Written) (env : Environment) : MetaM (Option ProofAxioms) := do
   let .thmInfo _ := w.info | return none
-  if !w.standsAlone env || isInstanceAnywhere env w.name then return none
+  if !w.standsAlone env || w.isInstance then return none
   return some ⟨privateToUserName w.name, w.module, ← collectAxioms w.name⟩
 
 /-- The axiom inventory of the authored theorems in the configured proof modules. -/
@@ -522,7 +515,7 @@ def refusal (loaded : Loaded) (written : Written) (inProofs : Bool := false) : M
     (.isPartial, info matches .opaqueInfo _ && !(inProofs && (binderResult info.type).isSort &&
       !env.contains (Compiler.mkUnsafeRecName name))),
     (.isMeta, isMetaCode info),
-    (.isInstance, isInstanceAnywhere env name),
+    (.isInstance, written.isInstance),
     (.isNoncomputable, isNoncomputable env name),
     (.doesIO, doesIO env info),
     (.isPolymorphic, !info.levelParams.isEmpty)]
@@ -658,6 +651,13 @@ def usedTypes (loaded : Loaded) : Std.HashSet Name := Id.run do
       if type != written.name then used := used.insert type
   return used
 
+/-- A class abbreviation registers its constructor, and extending a class registers
+the parent instances, even when a diamond needs a definition instead of a projection. -/
+private def classInstance (env : Environment) (info : ConstantInfo) : Bool :=
+  let owner := info.name.getPrefix
+  isClass env owner && ((info matches .ctorInfo _) ||
+    (getStructureInfo? env owner).any fun s => s.parentInfo.any (·.projFn == info.name))
+
 /-- Every refusal in the loaded libraries: each declaration of the ledger written in its
 source that is outside the forms, each constant the compiler made that the forms do not
 allow, each proof that rests on more than Lean's axioms, each `example`, and each
@@ -693,7 +693,8 @@ def refusals (loaded : Loaded) : IO (Array Refused) := do
     let why : Option Refusal ←
       if isMetaCode info && !defaults.contains name then pure (some .isMeta)
       -- What `deriving` makes for a type of the ledger: only `DecidableEq`.
-      else if !name.isInternal && isInstanceAnywhere loaded.env name && !ofLedger then pure (some .isInstance)
+      else if !name.isInternal && isInstanceAnywhere loaded.env name && !ofLedger &&
+          !classInstance loaded.env info then pure (some .isInstance)
       else if ← loaded.meta (rests name) then pure (some .assumed)
       else pure none
     if let some why := why then
@@ -948,7 +949,7 @@ def unheld (loaded : Loaded) (scope : Scope) : IO (Array Written) := do
   return loaded.written.filter fun w =>
     scope.rules.isPrefixOf w.module && !held.contains w.name &&
     !isPrivateName w.name && w.standsAlone env &&
-    !isInstanceAnywhere env w.name
+    !w.isInstance
 
 /-- What a project checks: its ledger, the proof libraries beside it, the scopes that tie them
 to the code, and the paths of the repository whose links are not the project's, relative to

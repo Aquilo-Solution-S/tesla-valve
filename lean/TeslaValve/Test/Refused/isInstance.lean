@@ -23,3 +23,11 @@ namespace Outside
 attribute [scoped instance] outsideLamp
 
 end Outside
+
+namespace Lamp
+
+noncomputable instance : DecidableEq Lamp := fun a b => Classical.propDecidable (a = b)
+
+local instance : Inhabited Lamp := ⟨.on⟩
+
+end Lamp

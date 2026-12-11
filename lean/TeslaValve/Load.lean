@@ -50,10 +50,12 @@ def authoredAt (env : Environment) (source : Array String) (name : Name) : Optio
   if !token.isAnonymous && token.isSuffixOf (privateToUserName name) then some stands else none
 
 /-- The evidence attached to source commands by the parser. Lean drops examples after
-checking them. It places derived instances at the class names inside deriving clauses and
-`deriving instance` commands. -/
+checking them. A local instance loses its registration after its scope closes. Lean
+places a written instance at its name or the `instance` keyword, and a derived one at
+the class name in a deriving clause or command. -/
 structure SourceForms where
   examples : Array Position := #[]
+  instances : Array Position := #[]
   derivingClauses : Array (Position × Position) := #[]
 
 partial def SourceForms.record (input : Parser.InputContext) (forms : SourceForms) : Syntax → SourceForms
@@ -63,7 +65,10 @@ partial def SourceForms.record (input : Parser.InputContext) (forms : SourceForm
       let pos := input.fileMap.toPosition start
       if kind == ``Parser.Command.example then
         forms := { forms with examples := forms.examples.push pos }
-      else if (kind == ``Parser.Command.optDeriving || kind == ``Parser.Command.«deriving») && start < stop then
+      else if kind == ``Parser.Command.«instance» then
+        if let some atName := stx[3].getPos? <|> stx[1].getPos? then
+          forms := { forms with instances := forms.instances.push (input.fileMap.toPosition atName) }
+      else if kind == ``Parser.Command.derivingClass || kind == ``Parser.Command.«deriving» then
         forms := { forms with derivingClauses := forms.derivingClauses.push (pos, input.fileMap.toPosition stop) }
     return args.foldl (SourceForms.record input) forms
   | _ => forms
@@ -82,12 +87,20 @@ def sourceForms (env : Environment) (text : String) : IO SourceForms := do
     forms := forms.record input command
   return forms
 
+/-- Whether a name is an instance, a scoped one included: Lean finds a scoped instance only
+while its scope is open, so this reads the scoped registrations of every scope. -/
+def isInstanceAnywhere (env : Environment) (name : Name) : Bool :=
+  Meta.isInstanceCore env name ||
+    (Meta.instanceExtension.ext.getState env).scopedEntries.map.toList.any fun (_, entries) =>
+      entries.toList.any (·.globalName? == some name)
+
 /-- A declaration as its author wrote it. -/
 structure Written where
   module : Name
   name : Name
   info : ConstantInfo
   pos : Position
+  isInstance : Bool
 
 def positionBefore (a b : Position) : Bool :=
   a.line < b.line || (a.line == b.line && a.column < b.column)
@@ -115,13 +128,13 @@ def load (modules : Array Name) (proofs : Array Name := #[]) (roots : List Name 
   let env ← importModules (all.map ({ module := · })) {} (loadExts := true)
   let mut sources : Std.HashMap Name (Array String) := {}
   let mut examples := #[]
-  let mut derivingClauses : Std.HashMap Name (Array (Position × Position)) := {}
+  let mut commands : Std.HashMap Name SourceForms := {}
   for module in all do
     let text ← IO.FS.readFile (modToFilePath "." module "lean")
     sources := sources.insert module (text.splitOn "\n").toArray
     let forms ← sourceForms env text
     examples := examples ++ forms.examples.map (module, ·)
-    derivingClauses := derivingClauses.insert module forms.derivingClauses
+    commands := commands.insert module forms
   let mut constants := #[]
   for (name, info) in env.constants.map₁.toList do
     let some module := moduleOf env name | continue
@@ -132,23 +145,26 @@ def load (modules : Array Name) (proofs : Array Name := #[]) (roots : List Name 
   let mut written := #[]
   let mut made := #[]
   for (module, name, info) in constants do
-    -- A constant with a place in the source was written there, as an anonymous
-    -- instance is, unless a deriving clause made it, or it
-    -- serves a declaration whose name it extends, as the axiom of a `native_decide` does.
+    let some ranges := declRangeExt.find? env name
+      | made := made.push (module, name, info)
+        continue
+    let forms := commands.getD module {}
+    let pos := ranges.selectionRange.pos
+    let instanceCommand := forms.instances.contains pos
+    -- A namespace can share a declaration's name. A written instance there is still
+    -- its own command, whereas a matcher or a native_decide axiom serves its owner.
     let serves := Id.run do
       let mut pre := name.getPrefix
       while !pre.isAnonymous do
         if authored.contains pre then return true
         pre := pre.getPrefix
       return false
-    match named module name, declRangeExt.find? env name with
-    | some stands, _ => written := written.push { module, name, info, pos := stands }
-    | none, some ranges =>
-      if serves || (derivingClauses.getD module #[]).any (fun (start, stop) =>
-        !positionBefore ranges.range.pos start && positionBefore ranges.range.pos stop) then
-        made := made.push (module, name, info)
-      else written := written.push { module, name, info, pos := ranges.selectionRange.pos }
-    | none, none => made := made.push (module, name, info)
+    let derived := forms.derivingClauses.any fun (start, stop) =>
+      !positionBefore ranges.range.pos start && positionBefore ranges.range.pos stop
+    if derived || (serves && !instanceCommand && (named module name).isNone) then
+      made := made.push (module, name, info)
+    else
+      written := written.push { module, name, info, pos, isInstance := instanceCommand || isInstanceAnywhere env name }
   let order (a b : Written) := a.module.toString < b.module.toString ||
     (a.module == b.module && positionBefore a.pos b.pos)
   return { env, modules, proofs, roots, written := written.qsort order, made, examples }
