@@ -24,4 +24,4 @@ def ready : Bool := true
 
 /-- A shape whose invariant compares a constant. -/
 structure ConstantProof where
-  ok : ready = true
+  ok : ready = true := rfl
