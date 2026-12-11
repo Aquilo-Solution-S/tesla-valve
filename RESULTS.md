@@ -18,11 +18,9 @@ We measured it. In short:
   On bug fixes in mature open-source projects it made no difference.
 
 All runs date from 9 and 10 October 2026. The rules measured were frozen
-before either game was written. They are the ones in this repository, but for
-one line we narrowed after the refactoring experiment and a few we changed
-after a week of use, as described there.
-`benchmark/games/variants/v7a.patch` restores them. The benchmark is in
-[`benchmark/`](benchmark), so you can run it yourself.
+before either game was written. These numbers apply to that version.
+The [benchmark instructions](benchmark/README.md) reconstruct the measured
+rules and the candidate from the original tree.
 
 ## Code that has to grow
 

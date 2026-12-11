@@ -18,7 +18,7 @@ run it again is here, and so are the runs the results cite.
 | `games/refactor-plan.md` | The plan of the refactoring experiment, written before it ran. |
 | `games/tasks/<game>/` | One game: `spec.md`, the six step prompts in `steps/`, empty fixtures for Rust and Go, hidden tests, reference solutions, and `selftest.py`. |
 | `games/results/<run>/` | The published runs: one record per cell, the verdicts in `judged/`, and the code in `code.tar`. |
-| `games/variants/v7a.patch` | The rules as measured: it undoes every line changed since, the one narrowed after the refactoring experiment and the few changed after a week of use. |
+| `games/variants/v7a.patch` | Restores the measured rules on the original release tree. |
 | `games/variants/r8a.patch` | The candidate rules that were tried and dropped, on top of the measured ones. |
 
 A cell is one game, one language, one arm, one model and one run. Each of its
@@ -77,14 +77,17 @@ instructions. A Claude author loads a copy of the plugin with `--plugin-dir`,
 as an installed plugin is a copy. Claude Code refuses to write inside a loaded
 plugin's directory, and the cells live inside this one. Any other plugin
 directory with an `AGENTS.md` is an arm too. The suffix `@first` gives the
-rules to step 1 only. An arm directory's name labels its records, so these two
-worktrees run the rules as measured, and the dropped candidate on top of them,
-under the names the records use:
+rules to step 1 only. An arm directory's name labels its records.
+
+The published comparisons used historical rules. Start both worktrees at
+the tree the patches were written against, even when testing a newer plugin.
+This requires a clone with the original commit available.
 
 ```sh
-git worktree add --detach /tmp/tv-v7a
+base=7505f97a259c526c91154a69eef90d3bb3fc923a
+git worktree add --detach /tmp/tv-v7a "$base"
 git -C /tmp/tv-v7a apply "$PWD/benchmark/games/variants/v7a.patch"
-git worktree add --detach /tmp/tv-r8a
+git worktree add --detach /tmp/tv-r8a "$base"
 git -C /tmp/tv-r8a apply "$PWD/benchmark/games/variants/v7a.patch"
 git -C /tmp/tv-r8a apply "$PWD/benchmark/games/variants/r8a.patch"
 python3 benchmark/games/games.py --arms /tmp/tv-v7a,/tmp/tv-r8a --models gpt-6-luna
@@ -109,8 +112,7 @@ v1` names the criteria directly.
 
 The records use the names the arms had while we tuned the rules:
 
-- `tv-v7a` is the rules as measured: this repository's with
-  `variants/v7a.patch` applied.
+- `tv-v7a` uses the measured rules reconstructed above.
 - `tv-v7a@first` is the same rules for step 1 only.
 - `tv-r8a` is `tv-v7a` with `variants/r8a.patch` applied on top.
 
