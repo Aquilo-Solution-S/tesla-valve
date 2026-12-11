@@ -10,7 +10,7 @@ compiler, and let clippy refuse what the compiler allows.
 | an `Option` that must be `Some` in one state | a variant that carries its data | the compiler: the field takes no `None`; a `compile_fail` doc test | the value is optional in every state |
 | several `bool` fields that together encode one state: `paid`, `shipped`, `cancelled` | an enum of the states, each carrying its data | `struct_excessive_bools` with `max-struct-bools = 1` | the bools are truly independent: `#[expect(clippy::struct_excessive_bools, reason = "...")]` says why |
 | a count wider than its range, so a sum can overflow | the narrowest integer that holds the range | serde refuses a value out of range; a literal out of range does not compile; a `compile_fail` doc test | never |
-| a public field on a value with an invariant | a private field, one constructor returning `Result<Self, Invalid>` | privacy; one `compile_fail` doc test that tries to forge one | a value with no invariant stays a primitive |
+| a public field on a value with an invariant | a private field, one constructor returning `Result<Self, Invalid>` | privacy and a [negative test](#one-constructor-held-by-a-doc-test) sensitive to that field | a value with no invariant stays a primitive |
 | `#[derive(Deserialize)]` on a value with an invariant | deserialize through the constructor | a spring test that feeds it bad data: the derive never calls `parse` | the value has no invariant beyond its shape |
 | a permit checked beside the call it authorizes | the permit contains the call, entry takes it by value, no `Clone` or `Copy` | `compile_fail` doc tests for reuse and for clone | the halves come from two systems and can disagree: keep a typed result |
 | `fn f(express: bool, gift: bool)` | an enum whose variants name the choice | `fn_params_excessive_bools` with `max-fn-params-bools = 1` | one `bool` that is truly two-valued and named by its parameter |
@@ -74,19 +74,24 @@ Each starts compiling the day its shape loosens: `None` once the field is an
 `Option` again, `70000` once it is wider than a `u16`. `Backorder {}` would
 prove neither, because a missing field fails to compile either way.
 
-Cargo runs doc tests only for a library, and only where the project leaves them
-on. In a crate with only `main.rs`, or where the project turns doc tests off,
-the compiler alone holds these shapes: write no test that runs `rustc`,
-trybuild included, and split no crate to get one.
+Cargo runs doc tests for libraries with doctests enabled. Use an existing
+diagnostic checker where the project runs one. Where neither runs, rely on
+the compiler. Avoid adding a harness or splitting a crate just for this.
 
 ## One constructor, held by a doc test
 
-The second doc test fails the day someone makes the field public, the third
-the day someone gives it a `Default`, the fourth the day a `From<String>` lets
-any string in. Keep each body to the one line, because a `compile_fail` test
-passes on any error, and stable Rust does not check the error code. The first
-doc test compiles the same path, so a misspelled crate name cannot make the
-second one pass.
+Stable Rust accepts any compile error in a `compile_fail` doc test. Keep the
+use minimal and pair it with a working example. Try loosening the shape in a
+disposable copy. The negative example should compile and the test should fail.
+
+A struct literal can fail for two reasons on the same line. A removed field
+gives E0560 even after the remaining fields become public. Omitting a required
+field can give E0063. If the project reads diagnostics, require E0451 for
+private fields at the literal. Without that check, avoid a privacy test that
+depends on a changing field list. The compiler still enforces privacy.
+
+The single-field `Postcode` example tries a public constructor, a `Default`
+and a `From<String>`. The positive example exercises the public parser.
 
 <!-- code: examples/rust/src/postcode.rs#postcode -->
 ````rust

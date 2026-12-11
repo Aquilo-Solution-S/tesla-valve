@@ -11,7 +11,7 @@ python3 scripts/check_examples.py
 ```
 
 `build.py` writes every quoted code block from the example it quotes,
-`rules/tesla-valve.mdc` from `AGENTS.md`, and the version in
+the compact rules from the main skill, and the version in
 `.claude-plugin/plugin.json` into the Codex and Cursor manifests. CI fails when
 a generated file differs from the commit: edit the source, never the quote.
 
@@ -21,8 +21,10 @@ check only that one: `python3 scripts/check_examples.py rust`.
 
 ## Changing a rule
 
-The rules live in `AGENTS.md` and `skills/tesla-valve/SKILL.md`. `build.py`
-fails when a line both carry differs between them, so change it in both.
+Edit [the main skill](../skills/tesla-valve/SKILL.md). Put rules every agent
+needs above the compact rules marker. Run `python3 scripts/build.py` and commit
+the generated `AGENTS.md` and `rules/tesla-valve.mdc` with the skill. The hooks
+read `AGENTS.md` directly.
 
 ## Adding an enforcer
 

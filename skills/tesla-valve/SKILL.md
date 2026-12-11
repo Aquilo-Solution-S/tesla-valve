@@ -6,35 +6,141 @@ description: >
   tests for what the code is for. Use on any coding task (planning, writing,
   fixing, refactoring, reviewing), when a finding says "add a check", when a
   diff adds a defensive comparison, and when writing a style guide, a review
-  checklist or a prompt.
+  checklist or a prompt. For Lean 4 ledgers, trace a decision through its
+  proof and replay against the implementation.
 ---
 
 # Tesla Valve
 
-A Tesla valve is a channel with no moving parts: water passes freely one way,
-and flowing back, the shape turns it against itself. Build code the same way.
-The right path is the path of least resistance, and the wrong path works
-against itself. The measure is mental load per shipped feature: someone who
-did not write the code understands it at first glance. A guard, pin, fixture or
-proof that no feature needs is load, not safety.
+Build code like a Tesla valve: the right path is the path of least resistance,
+and the wrong path works against itself. The measure is mental load per shipped
+feature: someone who did not write the code understands it at first glance. A
+guard, pin, fixture or proof that no feature needs is load, not safety.
 
-The reasoning behind every rule here is in the
-[manifesto](https://github.com/Aquilo-Solution-S/tesla-valve/blob/main/MANIFESTO.md).
+## Before you write
 
-## Before the first line
+Map the feature as streams: the path each piece of information takes from the
+spring, where it enters the code, to the goal, where it is used.
 
-Map the feature as streams. A stream is the path one piece of information takes
-from the spring, where it enters the code, to the goal, where it is used.
+1. Which streams does it need? Name every transformation on the way.
+2. Which streams already flow? Join them at their contract. Never dig a second
+   channel beside one: two sources of truth drift. Search the project before
+   you build one: its logger beats a bare `print`. A channel you replace goes,
+   with its tests and its guards, in the commit that adds the new one.
+3. What does the language guarantee? Carry each stream in types, exhaustive
+   matches, ownership and a single constructor. A convention is not a guarantee.
 
-1. **Which streams does it need?** Name every transformation on the way.
-2. **Which streams already flow?** Join them at their contract. Never dig a
-   second channel beside one: two sources of truth drift, and that is the one
-   fault no type can catch. Search the project before you build one: its
-   logger beats a bare `print`. A channel you replace goes, with its tests and
-   its guards, in the commit that adds the new one.
-3. **What does the language guarantee?** Carry each stream in types, exhaustive
-   matches, ownership and a single constructor. A convention is not a
-   guarantee.
+## While you write
+
+- Shape over checks: make wrong use impossible to write instead of catching it
+  when it runs. Contain instead of compare. A closed choice is a type, matched
+  case by case, without a catch-all.
+- If it exists, it is valid: the constructor is the only way in, and it returns
+  the value or the reason it could not. No setter breaks it later, no cast
+  forges one. Every way in counts: a default, a conversion from the raw value,
+  a mutable accessor. Where you can, build the value from parts that cannot be
+  wrong, an enum or a narrow integer, so no module has to be trusted to keep it
+  valid.
+- Check once, at the spring: data from a user, a file, the network, another
+  system, the database or the clock is parsed into its type where it enters,
+  and trusted from there. Read the clock at the spring and pass it in. Your own
+  repository is not a spring: a hash pin, or a list of its own files, types or
+  names that each change must extend, is only right while someone remembers
+  it. Derive it from the tree or delete it.
+- Facts about the world go stale: stock sells out, a token expires. A fact is
+  not an invariant. Check it again where the operation commits, atomically
+  with it: a conditional update, a constraint, a lock. A read and a later write
+  is a race.
+- A moving part is anything that is only right if someone remembers it,
+  chooses it or times it: a flag, a call that must come first, a check that
+  must sit in the right place. Remove the ones a shape can replace.
+
+## On every check
+
+For a finding or a new defensive check, name a reachable failure, its cost
+and what already prevents it. A retry that can charge twice deserves a fix
+even if it is rare. Avoid machinery for hypothetical callers.
+
+- **Wrong use.** If a shape weighs less than a check, change the shape,
+  demonstrate the rejected use where the toolchain can, and remove the
+  check. Otherwise keep it. A unit converter needs no Meter, Foot and
+  Conversion types for one multiplication.
+- **Bad data.** Parse it at the spring, return a typed result and test the
+  refusal with the bad input.
+- **A stale fact.** Check it atomically with the operation that commits it.
+
+At a process or network boundary, follow a lost reply. What has committed,
+who recovers, and what makes a retry safe? For example, a payment retry
+needs the original command and key if the first request may have succeeded.
+
+One shape attempt per finding, and no reshaping beyond the task. A round of
+critique that only rephrases is the last round.
+
+## Tests
+
+- Test the intent: what the code computes (a date, a price, a business rule)
+  and what it guarantees across its parts (a reservation is released when the
+  order is cancelled) keeps a test at the cheapest level that shows it. A
+  runtime invariant checker for system-level guarantees gets a planted-violation
+  control per invariant: break a valid state on that invariant and assert the
+  checker reports that violation, so an empty table or dead branch cannot pass
+  silently.
+- Tests build each value through one test constructor beside its type, which
+  fills in defaults and builds it the way the code does. A new required field
+  changes that constructor and the tests that care about the field, nothing
+  else.
+- Every check at a spring gets a test that feeds it the bad data. A test double
+  is not a spring: its checks get no tests.
+- Where the toolchain checks a line that must not compile (`compile_fail` in a
+  Rust library, `@ts-expect-error`), use one minimal failing use per shape
+  another package consumes. An unrelated error on the same line can hide a
+  regression. Pin the diagnostic code where the gate checks it. Otherwise
+  pair it with the closest valid use and check that relaxing the constraint
+  makes the failing use compile. Avoid snapshots of compiler wording.
+  Where no such check runs, the compiler holds the shape. Do not build a
+  compiler harness or split a crate solely for the proof.
+- Where a project uses a Lean ledger, distinguish a policy choice, a proof
+  about the model and evidence about the running code. A link locates a rule.
+  Replay a consequential finite decision against the implementation when
+  they can drift. For example, cancellation after shipment must return the
+  right refusal. Check that a deliberately wrong answer fails the comparison.
+- A test goes when the behaviour it pins goes, in the same commit, or when the
+  compiler or a linter this project runs now catches what it caught: then name
+  the shape that does.
+
+## Where the shape stops
+
+- Keep the runtime check wherever types are erased: deserialization, and any
+  API that untyped code can call.
+- A set owned elsewhere can grow. Parse it at the spring, and give what you do
+  not know a typed refusal or an explicit unknown, never a silent default.
+- A value with no invariant stays a primitive.
+- A shape counts only where this project's compiler or CI enforces it. Where
+  nothing does, keep the check.
+- A type that needs a paragraph of comment to be understood loses to a plain
+  check at the spring.
+- A shape costs its fixtures and proofs, and pays where a mistake can travel:
+  into another module, across a boundary, into a later change. In a one-file
+  script or a demo it only adds load: keep the code plain, but keep the check
+  of outside data at the spring and a test of what the code computes. A script
+  that prunes old backups needs no Backup type around a file name, and still a
+  test that it keeps the newest seven.
+
+## Rules you write
+
+Every line of a style guide, a review checklist or a prompt names its enforcer
+(a type, a tool, a gate), or is a judgment call with its why and one example.
+Delete the rest. A list each change must extend by hand is not an enforcer.
+Whatever has to be remembered will be forgotten.
+
+<!-- End of compact rules -->
+
+## Applying the rules
+
+The [manifesto](https://github.com/Aquilo-Solution-S/tesla-valve/blob/main/MANIFESTO.md)
+explains why the rules work this way.
+
+### Before the first line
 
 For a new feature or a new stream, write the answers down before the code, in
 your own notes, never in a commit, issue or report:
@@ -59,122 +165,29 @@ Every spring from outside has a check, and every check says where its refusals
 go. The map is a plan, not documentation: once the code exists it says the same
 thing, so the map goes.
 
-## While you write
-
-- **Shape over checks.** Make wrong use impossible to write instead of catching
-  it when it runs. Contain instead of compare. A closed choice is a type,
-  matched case by case, without a catch-all.
-- **If it exists, it is valid.** The constructor is the only way in, and it
-  returns the value or the reason it could not. No setter breaks it later, no
-  cast forges one. Nobody checks it again. Every way in counts: a default, a
-  conversion from the raw value, a mutable accessor. Where you can, build the
-  value from parts that cannot be wrong, an enum or a narrow integer, so no
-  module has to be trusted to keep it valid.
-- **Check once, at the spring.** Data from a user, a file, the network, another
-  system, the database or the clock is parsed into its type where it enters,
-  and trusted from there. Read the clock at the spring and pass it in. Your own
-  repository is not a spring: a hash pin, or a list of its own files, types or
-  names that each change must extend, is only right while someone remembers
-  it. Derive it from the tree or delete it. A checksum file over the migrations
-  directory changes with every migration; the migration tool's own record of
-  what it applied does not.
-- **Facts about the world go stale.** Stock sells out, a token expires. A fact
-  is not an invariant. Check it again where the operation commits, atomically
-  with it: a conditional update, a constraint, a lock. A read and a later write
-  is a race.
-- **Remove moving parts.** A moving part is anything that is only right if
-  someone remembers it, chooses it or times it: a flag, a call that must come
-  first, a check that must sit in the right place.
+### Language and project checks
 
 The shapes and their enforcers differ by language. Before writing code, read
 the reference for its language: [Rust](references/rust.md),
 [Go](references/go.md), [TypeScript](references/typescript.md) or
-[Python](references/python.md).
+[Python](references/python.md). For a ledger or proof library, read
+[Lean](references/lean.md).
 
 Before trusting a shape, find its enforcer in the project's config and CI.
 Where it is missing, keep the check, tell the user that the prepare skill
 sets it up, and file the gap as [Homes](references/homes.md) says. Do not
 change tools, configs or CI in the middle of a task.
 
-## On every check
-
-For each check a diff adds or a finding asks for, decide which of three it is:
-
-1. **Wrong use:** a caller doing what the design never meant. Where the shape
-   weighs less than the check, change the shape so it cannot be written, add
-   the line that proves it does not compile where the toolchain checks one, and
-   remove the check. Otherwise
-   the check stays: a unit converter needs no Meter, Foot and Conversion types
-   for one multiplication.
-2. **Bad data:** something from outside that no type can see. The check goes to
-   the spring, returns a typed result, and gets a test that feeds it the bad
-   data.
-3. **A stale fact:** the world changed since it was read. Check it where the
-   operation commits, atomically with it.
+### Failures on valid inputs
 
 A result can also fail on valid inputs: a sum overflows, a date runs past the
 calendar. Bound the inputs at the spring so the type rules it out, the way
 `restock_days: u16` does. Where no bound holds, return a typed failure where it
 happens.
 
-Make one shape attempt per finding. If no shape holds without a paragraph of
-explanation, keep a plain check at the spring. Do not reshape code beyond the
-task; where more would pay off, tell the user that the reshape skill does it.
-A round of critique that only rephrases is the last round.
-
-## Tests
-
-A test has three homes:
-
-- **The intent:** what the code computes (a date, a price, a business rule)
-  and what it guarantees across its parts (a reservation is released when the
-  order is cancelled) keeps a test at the cheapest level that shows it, often a
-  plain unit test. Types remove the tests of shape, not the tests of meaning.
-  Protocols, atomicity and failure recovery are intent: no local type proves
-  them. A runtime invariant checker for system-level guarantees gets a
-  planted-violation control per invariant: break a valid state on that invariant
-  and assert the checker reports that violation, so an empty table or dead
-  branch cannot pass silently.
-- **The spring:** every check there gets a test that feeds it the bad data. A
-  test double is not a spring: its checks get no tests.
-- **The shape:** where the toolchain checks a line that must not compile, one
-  minimal line per shape another crate or package uses proves the wrong use
-  still does not compile, so the shape cannot be loosened unnoticed. Keep it to
-  the one line, so no unrelated error can satisfy it. The line is the proof,
-  not a snapshot of the compiler's message: the message changes with the
-  compiler. Where the toolchain has no such check, as in Go, a Rust binary
-  crate or a crate with doctests turned off, the compiler alone holds the
-  shape: no test runs the compiler or a type checker, and no crate is split to
-  get one.
-
-Any other test of shape marks unfinished landscape: no clean shape yet, an
-unclear rule, an ambiguity, something implicit. A test goes when the behaviour
-it pins goes, in the same commit, or when the compiler or a linter this project
-runs now catches what it caught: then name the shape that does.
-
-Tests build each value through one test constructor beside its type, which
-fills in defaults and builds it the way the code does. A new required field
-changes that constructor and the tests that care about the field, nothing else.
-Forty tests that each spell out `Order { … }` all change when `Order` gains a
-field; forty that call the test constructor do not.
-
-## Where the shape stops
-
-- Keep the runtime check wherever types are erased: deserialization, and any
-  API that untyped code can call.
-- A set owned elsewhere can grow. Parse it at the spring, and give what you do
-  not know a typed refusal or an explicit unknown, never a silent default.
-- A value with no invariant stays a primitive.
-- A shape counts only where this project's compiler or CI enforces it. Where
-  nothing does, keep the check.
-- A type that needs a paragraph of comment to be understood loses to a plain
-  check at the spring.
-- A shape costs its fixtures and proofs, and pays where a mistake can travel:
-  into another module, across a boundary, into a later change. In a one-file
-  script or a demo it only adds load: keep the code plain, but keep the check
-  of outside data at the spring and a test of what the code computes. A script
-  that prunes old backups needs no Backup type around a file name, and still a
-  test that it keeps the newest seven.
+Test protocols, atomicity and recovery across the parts involved. For
+instance, a table can decide that a second shipment is refused. Two competing
+requests in a real store still need a test that exactly one commits.
 
 ## Words beside the code
 
@@ -263,15 +276,11 @@ the code are read as "is" and may not. Neither says when.
   built: "a cancelled order holds no stock" is not reworded to "is released
   within a day" because the release runs at night. That is how a workaround
   becomes the rule.
-- **What is built is derived, never written down.** The code names the rule
-  it holds, as the test `cancel_releases` names the rule it tests, so a
-  search for the name shows what holds it, and no list of what is done has
-  to be kept. A rule nothing names is unbuilt, and an open gap issue says so.
-  For rules in Lean, put the full name in backticks beside the code that
-  holds it. The ledger check resolves those links and checks that the code
-  of each scope holds its declarations. It also refuses doc comments that
-  only link rules.
-  [Lean](references/lean.md)
+- **Find what runs.** Follow a rule's name to code and tests. Open the gate
+  that runs them before claiming a guarantee. For [Lean](references/lean.md),
+  put the full name in backticks beside its implementation. The scope check
+  can find the reference even when the implementation returns the wrong
+  answer. Use generated values or compare answers to cover that distance.
 
 ## At a gap
 
@@ -303,30 +312,14 @@ provider is not wired, another system's contract is not there.
   command that asks where its reader starts, as
   `gh issue list --label gap --search "<rule>"`, or the gap is invisible.
 
-## Rules you write
+## Project conventions
 
-Every line of a style guide, a review checklist or a prompt is one of three:
-
-- **Enforced:** name the type, tool or gate that refuses the wrong version.
-  A list each change must extend by hand is not an enforcer.
-- **Could be enforced:** until its gate runs, the line is a judgment and is
-  kept like one. The gate to build is named where
-  [Homes](references/homes.md) says, not in the line.
-- **Judgment:** keep its why and one example.
-
-Delete the rest, but convert before cutting: a rule usually came from a real
-failure. Whatever has to be remembered will be forgotten.
-
-The project's own guide is such a text, and this skill applies to it. Where a
-line of it asks for what this skill removes (a status line on every record,
-a `TODO` for what is missing), work by the skill and correct that line in
-the same change: left as it is, the next change follows the line and not
-the skill. Say in your reply which line you corrected. Correct the line you
-ran into, not the whole guide: the rest follows in a reshape the user
-starts. One thing holds against this skill: a rule that a gate of the
-project enforces. Follow the gate and leave its guide line, because a change
-that fails the project's own gate lands nothing. Which of the two goes is
-the user's decision: file it as [Homes](references/homes.md) says.
+A rule waiting for a gate is a judgment until that gate runs. Keep its reason
+and example. [Homes](references/homes.md) describes where to record the gap.
+Respect the project's instructions and the user's scope. If a local rule
+conflicts with this method, surface the concrete cost before proposing a
+change. A compatibility adapter can be necessary while independent clients
+still use an old signature.
 
 ## When you reply
 

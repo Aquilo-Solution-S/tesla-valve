@@ -109,7 +109,9 @@ export class Postcode {
 ```
 
 A shape test is one line, `// @ts-expect-error` above the wrong use. It passes
-on any error on that line, so keep the line minimal.
+on any error on that line. Pair it with a working call that differs only in
+the forbidden argument. Temporarily relax the parameter type to see whether
+the directive becomes unused. A misspelled method could hide the regression.
 
 ## The clock
 

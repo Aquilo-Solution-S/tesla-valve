@@ -141,14 +141,14 @@ guarantees across its parts, which no local type can prove: a reservation is
 released when the order is cancelled, a failed payment leaves no order behind.
 Intent is tested at the cheapest level that shows it, often a plain unit test.
 
-Beside the intent, a test has two more homes: the spring, where it feeds in the
-bad data the check must refuse, and the shape, where one line proves that the
-wrong use still does not compile, so the shape cannot be loosened unnoticed.
-That line exists only where the toolchain checks it: a `compile_fail` doc test
-in a Rust library, `@ts-expect-error` in TypeScript. In Go, in a Rust program
-without a library, and in a library whose doc tests are off, the compiler alone
-holds the shape, and nothing is
-built to prove it. Any other test of shape marks unfinished landscape:
+A test at the spring feeds in bad data. A test of shape tries the wrong
+use where the toolchain checks it. Both have to fail for the intended reason.
+A Rust `compile_fail` doc test or a TypeScript `@ts-expect-error` can stay
+green because a field was renamed. Where the gate reads diagnostic codes,
+check the one you mean. Otherwise try relaxing the constraint and see if
+the test catches it. Where no such test runs, the compiler holds the shape.
+
+Any other test of shape marks unfinished landscape:
 
 - where we found no clean way to move information from A to B in the shape of a
   Tesla valve,

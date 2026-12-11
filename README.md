@@ -54,16 +54,14 @@ It asks three questions. Which streams does the feature need? Which already
 flow, so it can join them instead of digging a second channel? And what does
 the language guarantee, so each stream rides on what the compiler enforces?
 
-Then plan, implement, critique. The critique is the valve. A finding that says
-"add a check" is first asked whether a shape can make the mistake impossible.
-If it can, the shape changes and the check is never written. If it cannot, the
-check goes to the spring, with a test that feeds it the bad data.
+Before adding a check, the agent traces a failure a caller can reach. A
+cheaper shape can prevent misuse. Outside data needs a check where it enters.
+A fact that changes, like stock on hand, needs an atomic check at the moment
+of purchase.
 
-The tests follow the same line. What the code computes keeps its test. Every
-check at a spring is fed the bad data it must refuse. Where the toolchain can
-check it, one line per shape proves that the wrong use still does not compile.
-Where it cannot, as in Go, the compiler alone holds the shape. A test goes when
-the behaviour it pins goes, or when the compiler catches what it caught.
+The tests cover what the code computes and how it handles bad input. Where
+the toolchain checks a forbidden use, the agent checks the reason it fails.
+A test goes with the behaviour it covers or when the compiler takes over.
 
 The whole method, traced through one feature down to the code:
 [before the first line](MANIFESTO.md#before-the-first-line).
@@ -89,8 +87,8 @@ ledger check also refuses doc comments that only link ledger rules.
 ## The prompt
 
 Tesla Valve is one prompt: [`skills/tesla-valve/SKILL.md`](skills/tesla-valve/SKILL.md),
-with a reference for each language. The compact version, for agents that read
-a rules file, is [`AGENTS.md`](AGENTS.md).
+with a reference for each language. The compact [`AGENTS.md`](AGENTS.md) and
+[Cursor rule](rules/tesla-valve.mdc) are generated from the same skill.
 
 A shape counts only where the project's compiler or CI enforces it. The second
 skill, [`prepare`](skills/prepare/SKILL.md), sets that up, once per project
