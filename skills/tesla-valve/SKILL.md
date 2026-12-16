@@ -102,8 +102,11 @@ critique that only rephrases is the last round.
 
 - Test the intent: what the code computes (a date, a price, a business rule)
   and what it guarantees across its parts (a reservation is released when the
-  order is cancelled) keeps a test at the cheapest level that shows it. A
-  runtime invariant checker for system-level guarantees gets a planted-violation
+  order is cancelled) keeps a test at the cheapest level that shows it.
+  For a guarantee across parts, show that the test rejects a plausible wrong
+  effect while it is still observable. For example, check for stray rows
+  inside the caller's transaction before the test rolls it back.
+  A runtime invariant checker for system-level guarantees gets a planted-violation
   control per invariant: break a valid state on that invariant and assert the
   checker reports that violation, so an empty table or dead branch cannot pass
   silently.
@@ -123,8 +126,9 @@ critique that only rephrases is the last round.
   compiler harness or split a crate solely for the proof.
 - Lean proves properties of the model. A link locates the rule. Generate
   values from the ledger or replay finite decisions against the function
-  callers use. Verify that a deliberately wrong answer fails replay. Test
-  a guarantee such as atomic cancellation at the real transaction boundary.
+  callers use. In a disposable copy, change one answer in the implementation
+  and verify that replay fails on that input for that reason. Test guarantees
+  such as atomic cancellation at the real transaction boundary.
 - A test goes when the behaviour it pins goes, in the same commit, or when the
   compiler or a linter this project runs now catches what it caught: then name
   the shape that does.
