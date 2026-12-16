@@ -136,11 +136,13 @@ lake exe shop replay Shop.Reservation.step -- ../rust/target/debug/examples/rese
 ```
 
 Check the case count against the input domain. The shop has three phases and
-two events. In a disposable checkout, change the shipped branch of
-`Phase::step` to return `AlreadyCancelled`. Rebuild the adapter and rerun
-replay. Require a nonzero exit naming the shipped input, the expected
-`alreadyShipped` refusal and the actual `alreadyCancelled` refusal. A build
-error or a missing executable would tell you nothing about the comparison.
+two events. Run `python3 scripts/check_examples.py lean` from the repository
+root to see both checks. After the correct implementation passes, the
+[example check](../../../scripts/check_examples.py) changes a disposable copy
+of `Phase::step` to return `AlreadyCancelled` for a second shipment request.
+It rebuilds the same adapter and requires replay to fail on a shipped order
+with the expected `alreadyShipped` refusal and the actual `alreadyCancelled`
+refusal. A build error or a missing executable fails the check.
 
 ## The refusals
 

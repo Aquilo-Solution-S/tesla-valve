@@ -73,8 +73,7 @@ NOT_COPIED = shutil.ignore_patterns("target", "node_modules", "dist", "__pycache
 EXPECT = re.compile(r"^(?://|#|--) expect: (.+)$", re.MULTILINE)
 SLOT = re.compile(r"^(?://|#|--) slot: (.+)$", re.MULTILINE)
 
-# Every copy of the Rust example builds into one target directory, so the
-# dependencies compile once.
+# Share dependencies between lint runs. Keep the deliberately broken build separate.
 os.environ.setdefault("CARGO_TARGET_DIR", str(examples / "rust" / "target"))
 
 
@@ -125,16 +124,36 @@ def refuses(name: str, language: Language, bad: Path) -> tuple[bool, str]:
     return True, output
 
 
-def check_replay() -> tuple[bool, str]:
-    rust = examples / "rust"
-    passed, output = run([["cargo", "build", "--locked", "--example", "reservation"]], rust)
+def check_replay(rust: Path, target: Path, *, mismatch: str | None = None) -> tuple[bool, str]:
+    build = ["cargo", "build", "--locked", "--example", "reservation", "--target-dir", str(target)]
+    passed, output = run([build], rust)
     if not passed:
         return False, output
-    program = rust / os.environ["CARGO_TARGET_DIR"] / "debug" / "examples" / "reservation"
+    program = target / "debug" / "examples" / "reservation"
     passed, replay = run(
         [["lake", "exe", "shop", "replay", "Shop.Reservation.step", "--", str(program)]], examples / "lean"
     )
+    if mismatch is not None:
+        passed = not passed and mismatch in replay
     return passed, output + replay
+
+
+def check_wrong_refusal() -> tuple[bool, str]:
+    with tempfile.TemporaryDirectory() as tmp:
+        rust = Path(tmp) / "rust"
+        shutil.copytree(examples / "rust", rust, ignore=NOT_COPIED)
+        source = rust / "src" / "reservation.rs"
+        code = source.read_text()
+        shipped = "Self::Shipped =>"
+        wrong = "Self::Shipped if matches!(event, Event::Ship) => Err(Refusal::AlreadyCancelled),"
+        if shipped not in code:
+            return False, "Could not find the shipped branch of Phase::step"
+        source.write_text(code.replace(shipped, f"{wrong}\n            {shipped}", 1))
+        return check_replay(
+            rust,
+            rust / "target",
+            mismatch='input ["shipped","ship"]: expected {"error":"alreadyShipped"}, got {"error":"alreadyCancelled"}',
+        )
 
 
 def check_lean_artifacts() -> tuple[bool, str]:
@@ -175,7 +194,11 @@ def main() -> None:
         passed = report(f"{name}: the example passes", *run(language.checks, examples / name))
         results.append(passed)
         if name == "lean" and passed:
-            results.append(report("lean: Rust agrees on every reservation transition", *check_replay()))
+            rust = examples / "rust"
+            passed, output = check_replay(rust, rust / os.environ["CARGO_TARGET_DIR"])
+            results.append(report("lean: Rust agrees on every reservation transition", passed, output))
+            if passed:
+                results.append(report("lean: replay rejects the wrong Rust refusal", *check_wrong_refusal()))
             results.append(report("lean: regenerated Rust and vectors match the commit", *check_lean_artifacts()))
         for bad in sorted((examples / "bad" / name).iterdir()):
             results.append(report(f"{name}: {bad.name} is refused", *refuses(name, language, bad)))
