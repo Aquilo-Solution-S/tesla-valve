@@ -19,14 +19,15 @@ leanprover/lean4:v4.37.1
 ```
 
 Require the [teslavalve Lake package](../../../lean) and commit
-`lake-manifest.json`. For a released plugin use its matching tag. When working
-from a checkout before publication, use the path form below instead.
+`lake-manifest.json`. Use the Git dependency below once its tag is published.
+Until then, use the path form in the next example. Set `path` to this
+checkout's `lean` directory relative to your `lakefile.toml`.
 
 ```toml
 [[require]]
 name = "teslavalve"
 git = "https://github.com/Aquilo-Solution-S/tesla-valve"
-rev = "v0.5.0"
+rev = "v0.5.1"
 subDir = "lean"
 ```
 
