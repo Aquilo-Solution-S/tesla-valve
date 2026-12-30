@@ -136,7 +136,7 @@ def load (modules : Array Name) (proofs : Array Name := #[]) (roots : List Name 
     examples := examples ++ forms.examples.map (module, ·)
     commands := commands.insert module forms
   let mut constants := #[]
-  for (name, info) in env.constants.map₁.toList do
+  for (name, info) in env.constants.map₁ do
     let some module := moduleOf env name | continue
     if all.contains module then constants := constants.push (module, name, info)
   let named (module name : Name) := authoredAt env (sources.getD module #[]) name
