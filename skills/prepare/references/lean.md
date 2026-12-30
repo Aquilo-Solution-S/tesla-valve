@@ -15,7 +15,7 @@ under the package.
 
 <!-- code: examples/lean/lean-toolchain -->
 ```text
-leanprover/lean4:v4.35.0
+leanprover/lean4:v4.37.1
 ```
 
 Require the [teslavalve Lake package](../../../lean) and commit
